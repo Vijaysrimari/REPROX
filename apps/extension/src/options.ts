@@ -1,7 +1,8 @@
 import "./theme.js";
+import { getServerUrl } from "./server-config.js";
+
 const field = document.querySelector<HTMLInputElement>("#server")!;
-field.value =
-  (await chrome.storage.local.get("server")).server ?? "http://localhost:8787";
+field.value = await getServerUrl();
 document.querySelector("form")!.onsubmit = async (event) => {
   event.preventDefault();
   const url = new URL(field.value);
