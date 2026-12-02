@@ -1,6 +1,6 @@
 import { defineConfig, build } from "vite";
 import { resolve } from "node:path";
-import { copyFile } from "node:fs/promises";
+import { copyFile, writeFile } from "node:fs/promises";
 export default defineConfig({
   build: {
     target: "chrome111",
@@ -34,6 +34,10 @@ export default defineConfig({
             },
           });
         await copyFile("manifest.json", "dist/manifest.json");
+        await writeFile(
+          "dist/defaults.json",
+          JSON.stringify({ server: "http://localhost:8787" }, null, 2) + "\n",
+        );
         for (const font of ["archivo", "inter"])
           await copyFile(
             "node_modules/@fontsource-variable/" + font + "/LICENSE",
