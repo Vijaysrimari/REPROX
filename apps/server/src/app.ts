@@ -1,12 +1,14 @@
 import { inArray } from "drizzle-orm";
 import { runs } from "./db/schema.js";
 import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { readdir, readFile } from "node:fs/promises";
+import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
+import { strToU8, unzipSync, zipSync } from "fflate";
 import {
   serializerCompiler,
   validatorCompiler,
@@ -59,6 +61,7 @@ export interface AppOptions {
   maxConcurrency?: number;
   minFreeRamMb?: number;
   webDistDir?: string;
+  extensionZipPath?: string;
   logger?: boolean;
   enqueueBaseline?: boolean;
   uploadLimit?: number;
@@ -72,6 +75,55 @@ function defaultWebDist(): string | undefined {
     resolve(process.cwd(), "apps/web/dist"),
   ];
   return candidates.find((dir) => existsSync(join(dir, "index.html")));
+}
+
+async function collectFiles(
+  dir: string,
+  root: string,
+  out: Record<string, Uint8Array>,
+): Promise<void> {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const abs = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      await collectFiles(abs, root, out);
+    } else {
+      const rel = relative(root, abs).replace(/\\/g, "/");
+      out[rel] = new Uint8Array(await readFile(abs));
+    }
+  }
+}
+
+async function buildExtensionArchive(
+  publicUrl: string,
+  explicitPath?: string,
+): Promise<Uint8Array | null> {
+  const zipCandidates = [
+    ...(explicitPath ? [resolve(explicitPath)] : []),
+    resolve(fileURLToPath(new URL("../../extension/reprobox-extension.zip", import.meta.url))),
+    resolve(fileURLToPath(new URL("../reprobox-extension.zip", import.meta.url))),
+    resolve(process.cwd(), "apps/extension/reprobox-extension.zip"),
+    resolve(process.cwd(), "reprobox-extension.zip"),
+  ];
+  let files: Record<string, Uint8Array> | undefined;
+  const zipPath = zipCandidates.find((p) => existsSync(p));
+  if (zipPath) {
+    files = unzipSync(new Uint8Array(await readFile(zipPath)));
+  } else {
+    const distCandidates = [
+      resolve(fileURLToPath(new URL("../../extension/dist", import.meta.url))),
+      resolve(process.cwd(), "apps/extension/dist"),
+    ];
+    const distDir = distCandidates.find((d) => existsSync(join(d, "manifest.json")));
+    if (distDir) {
+      files = {};
+      await collectFiles(distDir, distDir, files);
+    }
+  }
+  if (!files) return null;
+  files["defaults.json"] = strToU8(
+    JSON.stringify({ server: new URL(publicUrl).origin }, null, 2) + "\n",
+  );
+  return zipSync(files);
 }
 
 export async function buildApp(options: AppOptions = {}): Promise<{
@@ -182,6 +234,18 @@ export async function buildApp(options: AppOptions = {}): Promise<{
     queuePending: queue.pending,
     geminiEnabled: isGeminiEnabled(),
   }));
+
+  app.get("/api/extension.zip", async (_req, reply) => {
+    const archive = await buildExtensionArchive(publicUrl, options.extensionZipPath);
+    if (!archive) {
+      return reply.code(404).send({ error: "Extension package not built" });
+    }
+    return reply
+      .header("Content-Type", "application/zip")
+      .header("Content-Disposition", 'attachment; filename="reprobox-extension.zip"')
+      .header("Cache-Control", "no-store")
+      .send(Buffer.from(archive));
+  });
 
   await registerBundleRoutes(app, {
     db,
