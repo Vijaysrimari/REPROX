@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { strToU8, unzipSync, zipSync } from "fflate";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { ReproBundle } from "@reprobox/shared";
 import { buildApp, MAX_BODY_BYTES, parseJsonBounded } from "./app.js";
@@ -324,5 +325,50 @@ describe("server security, fuzzing, and lifecycle", () => {
       payload: checkoutBundle,
     });
     expect(third.statusCode).toBe(429);
+  });
+
+  test("serves extension zip preconfigured with publicUrl and allows extension CORS headers", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "reprobox-ext-zip-"));
+    tempDirs.push(dir);
+    const seedZip = join(dir, "seed.zip");
+    await writeFile(
+      seedZip,
+      zipSync({
+        "manifest.json": strToU8('{"manifest_version":3,"name":"ReproBox"}'),
+        "defaults.json": strToU8('{"server":"http://localhost:8787"}'),
+      }),
+    );
+
+    const { app } = await buildApp({
+      dataDir: dir,
+      publicUrl: "https://reprobox.example.com/nested",
+      extensionZipPath: seedZip,
+      logger: false,
+      minFreeRamMb: 1,
+      enqueueBaseline: false,
+    });
+    appsToClose.push(() => app.close());
+
+    const download = await app.inject({ method: "GET", url: "/api/extension.zip" });
+    expect(download.statusCode).toBe(200);
+    expect(download.headers["content-type"]).toBe("application/zip");
+    const files = unzipSync(new Uint8Array(download.rawPayload));
+    expect(JSON.parse(Buffer.from(files["defaults.json"]).toString("utf8"))).toEqual({
+      server: "https://reprobox.example.com",
+    });
+
+    const preflight = await app.inject({
+      method: "OPTIONS",
+      url: "/api/bundles/bnd_123/runs",
+      headers: {
+        origin: "chrome-extension://abcdefghijklmnop",
+        "access-control-request-method": "POST",
+        "access-control-request-headers": "content-type, x-delete-token",
+      },
+    });
+    expect(preflight.statusCode).toBe(204);
+    expect(preflight.headers["access-control-allow-origin"]).toBe(
+      "chrome-extension://abcdefghijklmnop",
+    );
   });
 });
