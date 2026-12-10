@@ -52,3 +52,35 @@ Created a separate WSL2 Ubuntu 24.04 checkout under /home/reprobox/projects/repr
 ```
 
 All three commands exited 0. Next milestone is M1.
+
+## M1 shared package
+
+Strict bundle schema, migration, status enum, request normalization, HMAC scrubber and upload audit implemented. Card strings are explicitly masked per user decision. Full export audit passed against the seeded fixtures. Next milestone is the demo shop.
+
+```text
+
+> reprobox@ lint /home/reprobox/projects/reprobox
+> eslint .
+
+
+> reprobox@ typecheck /home/reprobox/projects/reprobox
+> tsc --noEmit
+
+
+> reprobox@ test /home/reprobox/projects/reprobox
+> vitest run
+
+
+ RUN  v3.2.4 /home/reprobox/projects/reprobox
+
+ ✓ packages/shared/src/version.test.ts (1 test) 3ms
+ ✓ packages/shared/src/schema.test.ts (6 tests) 26ms
+ ✓ packages/shared/src/normalize.test.ts (4 tests) 91ms
+ ✓ packages/shared/src/scrub.test.ts (7 tests) 126ms
+
+ Test Files  4 passed (4)
+      Tests  18 passed (18)
+   Start at  14:29:48
+   Duration  1.24s (transform 440ms, setup 0ms, collect 972ms, tests 246ms, environment 2ms, prepare 860ms)
+
+```
