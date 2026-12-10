@@ -1,0 +1,54 @@
+# ReproBox progress
+
+## M0 scaffold
+
+Staged the project in the supplied Windows workspace. The attached specification is preserved byte-for-byte in docs/SPEC.md. The workspace pins Playwright 1.66.0 and pnpm 10.28.0.
+
+### Windows gate output
+
+```text
+> reprobox@ lint D:\PROJECTS\REPROX
+> eslint .
+
+> reprobox@ typecheck D:\PROJECTS\REPROX
+> tsc --noEmit
+
+> reprobox@ test D:\PROJECTS\REPROX
+> vitest run
+
+ RUN  v3.2.4 D:/PROJECTS/REPROX
+
+ ✓ packages/shared/src/version.test.ts (1 test) 6ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  19:48:01
+   Duration  1.86s (transform 266ms, setup 0ms, collect 261ms, tests 6ms, environment 0ms, prepare 628ms)
+```
+
+All three commands exited 0. Ubuntu installed as a WSL2 distribution, but launching /bin/true or /bin/uname fails with Wsl/Service/E_UNEXPECTED, including after terminating and relaunching the distribution. The Linux checkout and gate are pending. Resume by cloning this checkpoint to ~/projects/reprobox inside Ubuntu, installing dependencies from the lockfile, and rerunning the gate before tagging m0 and beginning M1. Later milestone script targets are reserved for their implementations.
+## M0 accepted in Ubuntu 24.04.5 LTS
+
+Created a separate WSL2 Ubuntu 24.04 checkout under /home/reprobox/projects/reprobox and installed Node 22.24.0 and pnpm 10.28.0. Frozen installation succeeded. Gate output follows.
+
+```text
+> reprobox@ lint /home/reprobox/projects/reprobox
+> eslint .
+
+> reprobox@ typecheck /home/reprobox/projects/reprobox
+> tsc --noEmit
+
+> reprobox@ test /home/reprobox/projects/reprobox
+> vitest run
+
+ RUN  v3.2.4 /home/reprobox/projects/reprobox
+
+ ✓ packages/shared/src/version.test.ts (1 test) 4ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  14:24:17
+   Duration  640ms (transform 78ms, setup 0ms, collect 66ms, tests 4ms, environment 0ms, prepare 145ms)
+```
+
+All three commands exited 0. Next milestone is M1.
