@@ -1,1 +1,1 @@
-{"name":"@reprobox/shared","version":"0.0.0","private":true,"type":"module"}
+{"name":"@reprobox/shared","version":"0.0.0","private":true,"type":"module","dependencies":{"@noble/hashes":"1.8.0","zod":"3.25.76"},"devDependencies":{"fast-check":"4.3.0"}}
