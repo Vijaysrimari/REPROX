@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "1.0.0",
+  "meta": {
+    "url": "https://shop.example.test/",
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "deviceScaleFactor": 1,
+    "userAgent": "ReproBox fixture",
+    "locale": "en-US",
+    "timezone": "UTC",
+    "capturedAt": "2026-12-12T00:00:00.000Z",
+    "clockSeed": 1797033600000,
+    "randomSeed": 42,
+    "redactionCount": 0,
+    "authMode": "none"
+  },
+  "initialState": {
+    "localStorage": {},
+    "sessionStorage": {},
+    "cookieNames": []
+  },
+  "document": {
+    "url": "https://shop.example.test/",
+    "htmlSnapshot": null,
+    "ssrHint": false
+  },
+  "actions": [
+    {
+      "id": "act_1",
+      "ts": 100,
+      "type": "click",
+      "locators": [
+        {
+          "strategy": "role",
+          "role": "button",
+          "name": "Apply"
+        }
+      ],
+      "fingerprint": {
+        "tag": "button"
+      }
+    }
+  ],
+  "networkStubs": [],
+  "unreplayable": [],
+  "failureOracle": {
+    "signature": "Fixture checkout error",
+    "failedRequests": [],
+    "failurePointActionId": "act_1"
+  }
+}
