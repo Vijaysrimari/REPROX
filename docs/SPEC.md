@@ -218,17 +218,17 @@ Sensitive inputs: input[type=password] and fields with autocomplete matching cc-
 
 Format-preserving tokenization:
 
-fake = HMAC(bundleSalt, original) formatted in the original shape: same length/charset for tokens; JWT with matching segment lengths; email as u<8hex>@example.test; phone with same digit count; card as a Luhn-valid number of equal length.
+fake = HMAC(bundleSalt, original) formatted in the original shape: same length/charset for tokens; JWT with matching segment lengths; email as u<8hex>@example.test; phone with same digit count; card as an explicitly masked [card:<HMAC fragment>] string.
 
 Identical secrets map consistently across requests, responses, URLs, and storage so body hashes and token round-trips still match during replay.
 
 bundleSalt is random per recording, kept strictly in memory, and discarded after export so fakes cannot be reversed or brute-forced.
 
-Idempotence: Fakes carry detector-skipping sentinels (JWT payload contains {"rb":1}, emails use example.test, cards use reserved prefix 400000). scrub(scrub(x)) === scrub(x) must pass as a property test.
+Idempotence: Fakes carry detector-skipping sentinels (JWT payload contains {"rb":1}, emails use example.test, cards use explicitly masked strings). scrub(scrub(x)) === scrub(x) must pass as a property test.
 
 redactionCount: count of distinct secrets replaced (displayed in UI as "N secrets redacted locally").
 
-Server audit: Run detect-only on upload; reject the bundle with a clear error if any high-confidence secret survives (unmarked JWT, Luhn card, provider key).
+Server audit: Run detect-only on upload; reject the bundle with a clear error if any high-confidence secret survives (unmarked JWT, any detected Luhn-valid card number (including prefix 400000), provider key).
 
 Non-negotiable tests:
 
