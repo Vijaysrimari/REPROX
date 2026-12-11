@@ -7,7 +7,7 @@ import { createScrubber, audit, isCard } from "./scrub.js";
 
 describe("local scrubber", () => {
   test("no seeded value survives serialization", () => {
-    const recorder = createScrubber();
+    const recorder = createScrubber(new Uint8Array(32));
     const serialized = JSON.stringify(recorder.scrub(fixture.sample));
     expect(new Set(fixture.seeds).size).toBeGreaterThanOrEqual(40);
     for (const [i, seed] of fixture.seeds.entries())
@@ -41,7 +41,7 @@ describe("local scrubber", () => {
 });
 
 test("exported bundle validates and contains none of the capture fixtures", () => {
-  const scrubber = createScrubber();
+  const scrubber = createScrubber(new Uint8Array(32));
   const captured = fixture.sample;
   const bundle = ReproBundle.parse({
     ...sampleBundle,

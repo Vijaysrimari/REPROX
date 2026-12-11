@@ -84,3 +84,53 @@ Strict bundle schema, migration, status enum, request normalization, HMAC scrubb
    Duration  1.24s (transform 440ms, setup 0ms, collect 972ms, tests 246ms, environment 2ms, prepare 860ms)
 
 ```
+
+## M2 demo shop
+
+Served buggy, fixed, and drifted locally. Browser tests drove both scenarios in each variant. On the first rerun a randomized replacement happened to contain the three-digit CVV fixture as a substring. Seeded the two full-text leak checks for reproducibility and kept the property tests randomized. Next is M3 recording.
+
+```text
+buggy http://127.0.0.1:4000
+fixed http://127.0.0.1:4001
+drifted http://127.0.0.1:4002
+
+> reprobox@ lint /home/reprobox/projects/reprobox
+> eslint .
+
+
+> reprobox@ typecheck /home/reprobox/projects/reprobox
+> tsc --noEmit
+
+
+> reprobox@ test /home/reprobox/projects/reprobox
+> vitest run
+
+
+ RUN  v3.2.4 /home/reprobox/projects/reprobox
+
+ ✓ packages/shared/src/version.test.ts (1 test) 4ms
+ ✓ packages/shared/src/schema.test.ts (6 tests) 25ms
+ ✓ packages/shared/src/normalize.test.ts (4 tests) 88ms
+ ✓ packages/shared/src/scrub.test.ts (7 tests) 106ms
+
+ Test Files  4 passed (4)
+      Tests  18 passed (18)
+   Start at  14:32:13
+   Duration  987ms (transform 297ms, setup 0ms, collect 806ms, tests 222ms, environment 2ms, prepare 833ms)
+
+
+> reprobox@ e2e /home/reprobox/projects/reprobox
+> playwright test
+
+
+Running 6 tests using 1 worker
+
+  ✓  1 e2e/demo.spec.ts:4:3 › buggy coupon handling (782ms)
+  ✓  2 e2e/demo.spec.ts:22:3 › buggy quantity handling (223ms)
+  ✓  3 e2e/demo.spec.ts:4:3 › fixed coupon handling (455ms)
+  ✓  4 e2e/demo.spec.ts:22:3 › fixed quantity handling (216ms)
+  ✓  5 e2e/demo.spec.ts:4:3 › drifted coupon handling (453ms)
+  ✓  6 e2e/demo.spec.ts:22:3 › drifted quantity handling (218ms)
+
+  6 passed (3.6s)
+```
