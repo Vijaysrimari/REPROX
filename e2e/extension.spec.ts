@@ -49,7 +49,7 @@ for (const scenario of ["checkout", "quantity"] as const)
           await tab.getByRole("button", { name: "Apply", exact: true }).click();
           expect((await crash).message).toContain("discountCents");
         } else {
-          await tab.getByLabel("Quantity").selectOption("2");
+          await tab.getByLabel("Quantity").press("ArrowDown");
           const total = tab.getByTestId("total");
           await expect(total).toHaveText("Total: $NaN");
           // Closed-shadow recording controls are operated through the rendered browser UI.
@@ -90,6 +90,7 @@ for (const scenario of ["checkout", "quantity"] as const)
             ),
           ).toBe(true);
         } else {
+          expect(bundle.actions.some(action=>action.type==="select" && action.value==="2")).toBe(true);
           expect(bundle.failureOracle.domAssertion?.observedText).toBe(
             "Total: $NaN",
           );

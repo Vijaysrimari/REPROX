@@ -214,3 +214,52 @@ Running 8 tests using 2 workers
 
   8 passed (5.8s)
 ```
+
+
+## M4 replay engine
+
+Implemented `@reprobox/replay` with deterministic browser setup (seeded `Math.random`, `crypto.randomUUID`, `page.clock.install`, reduced motion, disabled CSS animations), FIFO stub sequencing with path fallback and timing preservation, 7-tier locator ladder with frame/shadow chaining and CSS fingerprint verification, failure oracle matching, verdict classification, and before/after screenshot diffs (`pixelmatch` + `pngjs`). Verified Go/no-go gate G1: extension-recorded golden bundles reproduce `3/3` headless on `buggy`, verify `VERIFIED_FIXED` on `fixed`, trigger `LOCATOR_DRIFT` on `drifted`, keep reproducing when `demo-shop` flips to `valid`, detect `AUTH_REQUIRED` on `?auth=required`, and refuse verification without a baseline. Next milestone is M5 (pruner, spec exporter, and CLI).
+
+```text
+> reprobox@ lint D:\PROJECTS\REPROX
+> eslint .
+
+> reprobox@ typecheck D:\PROJECTS\REPROX
+> tsc --noEmit
+
+> reprobox@ test D:\PROJECTS\REPROX
+> vitest run
+
+ ✓ packages/shared/src/version.test.ts (1 test) 7ms
+ ✓ packages/replay/src/classify.test.ts (6 tests) 10ms
+ ✓ packages/replay/src/locators.test.ts (3 tests) 100ms
+ ✓ packages/shared/src/schema.test.ts (6 tests) 62ms
+ ✓ packages/replay/src/oracle.test.ts (2 tests) 14ms
+ ✓ packages/replay/src/stubs.test.ts (2 tests) 20ms
+ ✓ packages/shared/src/normalize.test.ts (4 tests) 76ms
+ ✓ packages/shared/src/scrub.test.ts (7 tests) 147ms
+
+ Test Files  8 passed (8)
+      Tests  31 passed (31)
+
+> reprobox@ e2e D:\PROJECTS\REPROX
+> playwright test
+
+Running 14 tests using 3 workers
+  ok  1 e2e\demo.spec.ts:4:3 › buggy coupon handling (1.0s)
+  ok  4 e2e\demo.spec.ts:22:3 › buggy quantity handling (532ms)
+  ok  5 e2e\demo.spec.ts:4:3 › fixed coupon handling (694ms)
+  ok  6 e2e\demo.spec.ts:22:3 › fixed quantity handling (362ms)
+  ok  7 e2e\demo.spec.ts:4:3 › drifted coupon handling (595ms)
+  ok  8 e2e\demo.spec.ts:22:3 › drifted quantity handling (329ms)
+  ok  2 e2e\extension.spec.ts:7:3 › extension exports checkout from a real tab (4.1s)
+  ok  9 e2e\extension.spec.ts:7:3 › extension exports quantity from a real tab (3.2s)
+  ok  3 e2e\replay.spec.ts:9:3 › checkout baseline and fix verdicts (14.5s)
+  ok 10 e2e\replay.spec.ts:9:3 › quantity baseline and fix verdicts (7.7s)
+  ok 11 e2e\replay.spec.ts:67:1 › stubs reproduce expired coupon even when live server flips to valid (2.6s)
+  ok 12 e2e\replay.spec.ts:89:1 › detects auth-walled targets as AUTH_REQUIRED (552ms)
+  ok 13 e2e\replay.spec.ts:99:1 › resolves all locator tiers against fixture HTML in Chromium (196ms)
+  ok 14 e2e\replay.spec.ts:139:1 › verification refuses a missing baseline (6ms)
+
+  14 passed (29.8s)
+```
