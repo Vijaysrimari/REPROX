@@ -1,0 +1,38 @@
+import { defineConfig, build } from "vite";
+import { resolve } from "node:path";
+import { copyFile } from "node:fs/promises";
+export default defineConfig({
+  build: {
+    target: "chrome111",
+    rollupOptions: {
+      input: {
+        popup: resolve("popup.html"),
+        options: resolve("options.html"),
+        background: resolve("src/background.ts"),
+      },
+      output: { entryFileNames: "[name].js" },
+    },
+  },
+  plugins: [
+    {
+      name: "extension-scripts",
+      async closeBundle() {
+        for (const name of ["main-world", "content"])
+          await build({
+            configFile: false,
+            build: {
+              target: "chrome111",
+              emptyOutDir: false,
+              lib: {
+                entry: resolve("src/" + name + ".ts"),
+                name: "ReproBox",
+                formats: ["iife"],
+                fileName: () => name + ".js",
+              },
+            },
+          });
+        await copyFile("manifest.json", "dist/manifest.json");
+      },
+    },
+  ],
+});
