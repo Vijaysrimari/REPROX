@@ -1,0 +1,103 @@
+import { expect, test } from "@playwright/test";
+import { readFile, mkdtemp, rm } from "node:fs/promises";
+import { resolve, join } from "node:path";
+import { tmpdir } from "node:os";
+import { audit, ReproBundle } from "../packages/shared/src/index.js";
+for (const scenario of ["checkout", "quantity"] as const)
+  test(
+    "extension exports " + scenario + " from a real tab",
+    async ({ playwright }, info) => {
+      const extension = resolve("apps/extension/dist"),
+        profile = await mkdtemp(join(tmpdir(), "reprobox-chromium-"));
+      const context = await playwright.chromium.launchPersistentContext(
+        profile,
+        {
+          channel: "chromium",
+          args: [
+            "--disable-extensions-except=" + extension,
+            "--load-extension=" + extension,
+          ],
+        },
+      );
+      try {
+        const worker =
+          context.serviceWorkers()[0] ??
+          (await context.waitForEvent("serviceworker"));
+        const tab = await context.newPage();
+        await tab.goto("http://127.0.0.1:4000");
+        const popup = await context.newPage();
+        const tabId = await worker.evaluate(
+          async () =>
+            (await chrome.tabs.query({ url: "http://127.0.0.1:4000/*" }))[0].id,
+        );
+        await popup.goto(
+          "chrome-extension://" +
+            new URL(worker.url()).host +
+            "/popup.html?tab=" +
+            tabId,
+        );
+        await popup.getByRole("button", { name: "Reload and record" }).click();
+        await expect(popup.locator("#stop")).toBeVisible();
+        await tab.bringToFront();
+        await expect(tab.locator("aside")).toBeAttached();
+        await tab.getByRole("button", { name: "View notebook" }).click();
+        await tab.getByRole("button", { name: "Add to cart" }).click();
+        if (scenario === "checkout") {
+          await tab.getByRole("button", { name: "Checkout" }).click();
+          await tab.getByLabel("Coupon").fill("EXPIRED");
+          const crash = tab.waitForEvent("pageerror");
+          await tab.getByRole("button", { name: "Apply", exact: true }).click();
+          expect((await crash).message).toContain("discountCents");
+        } else {
+          await tab.getByLabel("Quantity").selectOption("2");
+          const total = tab.getByTestId("total");
+          await expect(total).toHaveText("Total: $NaN");
+          // Closed-shadow recording controls are operated through the rendered browser UI.
+          const overlay = tab.locator("aside");
+          const rect = await overlay.boundingBox();
+          if (!rect) throw new Error("Recording controls missing");
+          await overlay.click({
+            position: { x: rect.width * 0.51, y: rect.height / 2 },
+          });
+          await total.click();
+        }
+        await popup.bringToFront();
+        await popup.getByRole("button", { name: "Stop recording" }).click();
+        await expect(popup.locator("#status")).toHaveText("Recording ready.");
+        const download = popup.waitForEvent("download");
+        await popup.getByRole("button", { name: "Download .repro" }).click();
+        const file = info.outputPath(scenario + ".repro");
+        await (await download).saveAs(file);
+        const raw = await readFile(file, "utf8"),
+          bundle = ReproBundle.parse(JSON.parse(raw));
+        expect(raw).not.toContain("fixture-session-only-reprobox");
+        expect(audit(bundle)).toEqual([]);
+        expect(bundle.networkStubs.map((stub) => stub.urlPattern)).toEqual(
+          expect.arrayContaining(["/api/stock", "/graphql"]),
+        );
+        if (scenario === "checkout") {
+          expect(
+            bundle.actions.some(
+              (a) => a.type === "fill" && a.value === "EXPIRED",
+            ),
+          ).toBe(true);
+          expect(bundle.failureOracle.signature).toContain("discountCents");
+          expect(
+            bundle.networkStubs.some(
+              (s) =>
+                s.urlPattern === "/api/coupons/apply" &&
+                s.sequence.some((r) => r.status === 500),
+            ),
+          ).toBe(true);
+        } else {
+          expect(bundle.failureOracle.domAssertion?.observedText).toBe(
+            "Total: $NaN",
+          );
+          expect(bundle.failureOracle.signature).toBeUndefined();
+        }
+      } finally {
+        await context.close();
+        await rm(profile, { recursive: true, force: true });
+      }
+    },
+  );

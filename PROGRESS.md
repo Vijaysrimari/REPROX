@@ -134,3 +134,83 @@ Running 6 tests using 1 worker
 
   6 passed (3.6s)
 ```
+
+## M3 extension
+
+The user confirmed recording and download availability in stable Chrome. Persistent-context Chromium tests captured both scenarios and validated their exported bundles, initial requests and privacy audit. The service worker serializes IndexedDB operations. The bridge encrypts data and pairs isolated and MAIN controls at document start. Saved the recorded bundles under fixtures/golden. Next gate is M4 G1.
+
+```text
+
+> reprobox@ lint /home/reprobox/projects/reprobox
+> eslint .
+
+
+> reprobox@ typecheck /home/reprobox/projects/reprobox
+> tsc --noEmit
+
+
+> reprobox@ test /home/reprobox/projects/reprobox
+> vitest run
+
+
+ RUN  v3.2.4 /home/reprobox/projects/reprobox
+
+ ✓ packages/shared/src/version.test.ts (1 test) 4ms
+ ✓ packages/shared/src/schema.test.ts (6 tests) 36ms
+ ✓ packages/shared/src/normalize.test.ts (4 tests) 88ms
+ ✓ packages/shared/src/scrub.test.ts (7 tests) 111ms
+
+ Test Files  4 passed (4)
+      Tests  18 passed (18)
+   Start at  14:44:46
+   Duration  1.04s (transform 308ms, setup 0ms, collect 901ms, tests 238ms, environment 2ms, prepare 839ms)
+
+
+> extension@0.1.0 build /home/reprobox/projects/reprobox/apps/extension
+> vite build
+
+vite v6.4.1 building for production...
+transforming...
+✓ 32 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/options.html                0.46 kB │ gzip:  0.29 kB
+dist/popup.html                  0.63 kB │ gzip:  0.33 kB
+dist/assets/style-CV8zr1vu.css   0.35 kB │ gzip:  0.25 kB
+dist/options.js                  0.41 kB │ gzip:  0.28 kB
+dist/assets/style-DegLHXym.js    0.71 kB │ gzip:  0.40 kB
+dist/popup.js                    1.77 kB │ gzip:  0.94 kB
+dist/background.js              65.66 kB │ gzip: 16.76 kB
+✓ built in 694ms
+vite v6.4.1 building for production...
+transforming...
+✓ 7 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/main-world.js  13.75 kB │ gzip: 5.65 kB
+✓ built in 145ms
+vite v6.4.1 building for production...
+transforming...
+✓ 37 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/content.js  93.99 kB │ gzip: 28.07 kB
+✓ built in 589ms
+
+> reprobox@ e2e /home/reprobox/projects/reprobox
+> playwright test
+
+
+Running 8 tests using 2 workers
+
+  ✓  1 e2e/demo.spec.ts:4:3 › buggy coupon handling (1.2s)
+  ✓  3 e2e/demo.spec.ts:22:3 › buggy quantity handling (314ms)
+  ✓  2 e2e/extension.spec.ts:7:3 › extension exports checkout from a real tab (2.2s)
+  ✓  4 e2e/demo.spec.ts:4:3 › fixed coupon handling (668ms)
+  ✓  6 e2e/demo.spec.ts:22:3 › fixed quantity handling (538ms)
+  ✓  7 e2e/demo.spec.ts:4:3 › drifted coupon handling (682ms)
+  ✓  8 e2e/demo.spec.ts:22:3 › drifted quantity handling (309ms)
+  ✓  5 e2e/extension.spec.ts:7:3 › extension exports quantity from a real tab (2.4s)
+
+  8 passed (5.8s)
+```

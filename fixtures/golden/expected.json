@@ -1,0 +1,4 @@
+{
+  "checkout": { "buggy": "REPRODUCED", "fixed": "VERIFIED_FIXED", "drifted": "LOCATOR_DRIFT" },
+  "quantity": { "buggy": "REPRODUCED", "fixed": "VERIFIED_FIXED" }
+}
