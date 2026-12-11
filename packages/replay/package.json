@@ -1,0 +1,17 @@
+{
+  "name": "@reprobox/replay",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@reprobox/shared": "workspace:*",
+    "playwright": "1.66.0",
+    "pixelmatch": "7.1.0",
+    "pngjs": "7.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "@types/pngjs": "6.0.5"
+  }
+}
