@@ -1,0 +1,37 @@
+{
+  "name": "@reprobox/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/start.ts",
+    "build": "vite build",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@fastify/cors": "11.4.3",
+    "@fastify/rate-limit": "11.3.0",
+    "@fastify/static": "11.0.0",
+    "@google/genai": "3.9.0",
+    "@noble/hashes": "1.8.0",
+    "@reprobox/replay": "workspace:*",
+    "@reprobox/shared": "workspace:*",
+    "better-sqlite3": "13.2.0",
+    "drizzle-orm": "0.45.4",
+    "fastify": "5.12.9",
+    "fastify-type-provider-zod": "4.0.2",
+    "fflate": "0.8.4",
+    "p-queue": "10.0.0",
+    "pino": "10.4.0",
+    "pixelmatch": "7.1.0",
+    "playwright": "1.66.0",
+    "pngjs": "7.0.0",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "22.19.1",
+    "tsx": "4.20.6",
+    "vite": "6.4.1"
+  }
+}
