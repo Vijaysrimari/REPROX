@@ -48,7 +48,9 @@ for (const [i, variant] of variants.entries()) {
             ),
           ),
   );
+  const host = chosen ? (process.env.HOST ?? "127.0.0.1") : "127.0.0.1";
+  const port = chosen ? Number(process.env.PORT) || 4000 + i : 4000 + i;
   console.log(
-    variant + " " + (await app.listen({ host: "127.0.0.1", port: 4000 + i })),
+    variant + " " + (await app.listen({ host, port })),
   );
 }
