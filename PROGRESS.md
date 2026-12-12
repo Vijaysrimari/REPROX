@@ -263,3 +263,43 @@ Running 14 tests using 3 workers
 
   14 passed (29.8s)
 ```
+
+## M5 pruner, spec exporter, and CLI
+
+Implemented delta-debugging pruner (`packages/replay/src/prune.ts`) with static fill merging, failure-point truncation, navigation-suffix and Zeller ddmin reduction (2 parallel contexts, 20-replay / 90s budget, 3/3 confirmation with Stage 2 fallback, and stub trimming from consumed entries); standalone `repro.spec.ts` exporter (`packages/replay/src/spec-export.ts`) with inlined key normalization aligned to `@reprobox/shared`, baseline-resolved locator tiers with fallback comments, `BASE_URL` parameterization, healthy-behavior assertions, and `export-manifest.json` self-check; and `@reprobox/cli` (`apps/cli/src/index.ts`) supporting `run`, `verify`, `prune`, `export`, `inspect`, and `upload` with documented exit codes 0–4. Next milestone is M6 (server, SSRF guard, SQLite/Drizzle DB, dashboard, and Dockerfile).
+
+```text
+> reprobox@ lint D:\PROJECTS\REPROX
+> eslint .
+
+> reprobox@ typecheck D:\PROJECTS\REPROX
+> tsc --noEmit
+
+> reprobox@ test D:\PROJECTS\REPROX
+> vitest run
+
+ ✓ packages/shared/src/version.test.ts (1 test) 6ms
+ ✓ packages/replay/src/classify.test.ts (6 tests) 12ms
+ ✓ packages/replay/src/locators.test.ts (3 tests) 109ms
+ ✓ packages/shared/src/schema.test.ts (6 tests) 62ms
+ ✓ packages/replay/src/oracle.test.ts (2 tests) 13ms
+ ✓ packages/replay/src/stubs.test.ts (2 tests) 18ms
+ ✓ packages/shared/src/normalize.test.ts (4 tests) 82ms
+ ✓ packages/shared/src/scrub.test.ts (7 tests) 161ms
+ ✓ packages/replay/src/spec-export.test.ts (2 tests) 188ms
+ ✓ packages/replay/src/prune.test.ts (3 tests) 19ms
+ ✓ apps/cli/src/index.test.ts (4 tests) 82ms
+
+ Test Files  11 passed (11)
+      Tests  40 passed (40)
+
+> reprobox@ build D:\PROJECTS\REPROX
+> pnpm -r --if-present build
+apps/demo-shop build: Done
+apps/extension build: Done
+apps/cli build: dist/index.js 65.54 kB
+
+> reprobox@ e2e D:\PROJECTS\REPROX
+> playwright test
+  15 passed (1.9m)
+```
