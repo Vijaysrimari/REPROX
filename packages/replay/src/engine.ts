@@ -5,14 +5,14 @@ import { chromium, type Browser, type Page } from "playwright";
 import { ReproBundle } from "../../shared/src/index.js";
 import { compareScreens } from "./artifacts.js";
 import { classify } from "./classify.js";
-import { initialize } from "./determinism.js";
+import { buildInitScript } from "./determinism.js";
 import { resolveAction } from "./locators.js";
 import { observe } from "./oracle.js";
 import { sequencer } from "./stubs.js";
 import type { Action, Options, PerRun, RunResult } from "./types.js";
 
 const trackerHost =
-  /(^|\.)(google-analytics\.com|googletagmanager\.com|doubleclick\.net|segment\.io|mixpanel\.com|hotjar\.com|amplitude\.com|clarity\.ms|connect\.facebook\.net)$/;
+  /(^|\.)(google-analytics\.com|googletagmanager\.com|doubleclick\.net|segment\.io|mixpanel\.com|hotjar\.com|amplitude\.com|clarity\.ms|connect\.facebook\.net|sentry\.io|backtrace\.io)$/;
 
 const stripHeaders = new Set([
   "content-encoding",
@@ -188,10 +188,12 @@ async function replay(
     if (dir) {
       await context.tracing.start({ screenshots: true, snapshots: true });
     }
-    await context.addInitScript(initialize, {
-      seed: bundle.meta.randomSeed,
-      origin: new URL(entry).origin,
-      state: bundle.initialState,
+    await context.addInitScript({
+      content: buildInitScript({
+        seed: bundle.meta.randomSeed,
+        origin: new URL(entry).origin,
+        state: bundle.initialState,
+      }),
     });
 
     let pending = 0;
@@ -219,7 +221,7 @@ async function replay(
           request.isNavigationRequest() &&
           request.resourceType() === "document" &&
           to.href === entry &&
-          options.mode !== "verify-live" &&
+          options.mode === "reproduce" &&
           bundle.document.ssrHint &&
           bundle.document.htmlSnapshot
         ) {

@@ -328,7 +328,7 @@ Init scripts: Seeded Math.random (mulberry32 from randomSeed), seeded crypto.ran
 
 Routing (context.route('**/*')):
 
-Main document: in stubbed modes, fulfill with htmlSnapshot if ssrHint && htmlSnapshot; otherwise continue.
+Main document: in reproduce mode (and standalone spec runs against the recorded origin), fulfill with htmlSnapshot if ssrHint && htmlSnapshot; otherwise continue (so verify-stubbed loads patched HTML).
 
 fetch/XHR: resolve via stub lookup.
 

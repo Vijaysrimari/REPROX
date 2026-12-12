@@ -144,7 +144,7 @@ function formatActionStep(
 }
 
 const INLINED_HELPERS = `const VOLATILE_PARAMS = new Set(['_', '_t', 't', 'ts', 'timestamp', 'nonce', 'cb', 'cachebust', 'rand']);
-const TRACKER_HOSTS = /(^|\\.)(google-analytics\\.com|googletagmanager\\.com|doubleclick\\.net|segment\\.io|mixpanel\\.com|hotjar\\.com|amplitude\\.com|clarity\\.ms|connect\\.facebook\\.net)$/;
+const TRACKER_HOSTS = /(^|\\.)(google-analytics\\.com|googletagmanager\\.com|doubleclick\\.net|segment\\.io|mixpanel\\.com|hotjar\\.com|amplitude\\.com|clarity\\.ms|connect\\.facebook\\.net|sentry\\.io|backtrace\\.io)$/;
 const STRIP_HEADERS = new Set(['content-encoding', 'content-length', 'transfer-encoding', 'set-cookie']);
 
 function normalizeUrl(input: string): string {
@@ -211,7 +211,7 @@ function signatureMatches(expected: string, actual: string): boolean {
   return a === b || a.includes(b) || b.includes(a) || a.split(/\\s+at\\s+/)[0] === b.split(/\\s+at\\s+/)[0];
 }
 
-async function stubApi(page: Page, entryUrl: string) {
+async function stubApi(page: Page, entryUrl: string, recordedOrigin: string) {
   const entries = new Map(fixture.networkStubs.map((s) => [s.key, s]));
   const positions = new Map<string, number>();
   await page.route('**/*', async (route) => {
@@ -226,7 +226,7 @@ async function stubApi(page: Page, entryUrl: string) {
       await route.fulfill({ status: 204 });
       return;
     }
-    if (request.isNavigationRequest() && request.resourceType() === 'document' && to.href === entryUrl && fixture.document.ssrHint && fixture.document.htmlSnapshot) {
+    if (request.isNavigationRequest() && request.resourceType() === 'document' && to.href === entryUrl && new URL(entryUrl).origin === recordedOrigin && fixture.document.ssrHint && fixture.document.htmlSnapshot) {
       await route.fulfill({ contentType: 'text/html', body: fixture.document.htmlSnapshot });
       return;
     }
@@ -376,7 +376,7 @@ test('reproduced bug stays fixed', async ({ page }) => {
     { seed: fixture.meta.randomSeed, expectedOrigin: origin, state: fixture.initialState },
   );
 
-  await stubApi(page, entryUrl);
+  await stubApi(page, entryUrl, ${JSON.stringify(recordedOrigin)});
   await page.clock.install({ time: new Date(fixture.meta.clockSeed) });
   page.on('pageerror', (err) => errors.push(err.stack ?? err.message));
   page.on('console', (msg) => {
