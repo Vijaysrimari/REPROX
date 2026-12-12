@@ -346,3 +346,27 @@ Generated: 2026-12-12T16:20:27.514Z · Sample size: 7 scenarios (7/7 baseline RE
 > reprobox@ test: Test Files 14 passed (14), Tests 77 passed (77)
 > reprobox@ e2e: 16 passed (1.9m)
 ```
+
+## M8 ship prep, extension release zip, CI, README, and clean-room audit
+
+Updated `.github/workflows/ci.yml` to run install, lint, typecheck, unit tests, build, `playwright install --with-deps chromium`, E2E tests, and trace upload on failure. Added `apps/extension/package-zip.mjs` (`pnpm package:extension`) producing `apps/extension/reprobox-extension.zip`, `render.yaml` deployment blueprint for server + demo-shop, and comprehensive `README.md` with quickstart, Mermaid architecture diagram, honest scope/limits, security model, measured benchmark table, Chrome load-unpacked steps, and CLI reference. Verified fresh-clone clean-room audit from `README.md` in `84.56s` (`< 3 minutes`).
+
+### Pending human-only step (SPEC Part 1 / Rule 13)
+- Live cloud deployment of `reprobox-server` and `reprobox-demo-shop` requires creating the hosting account (Railway, Fly.io, or Render) and supplying the deploy token.
+
+```text
+> pnpm package:extension
+Packaged reprobox-extension.zip (10 files)
+
+> reprobox@ lint && typecheck && test
+Test Files  14 passed (14)
+     Tests  77 passed (77)
+
+> reprobox@ e2e
+  16 passed (1.9m)
+
+> clean-room clone audit
+Status: REPRODUCED (3/3 hits)
+Status: VERIFIED_FIXED
+CLEAN_ROOM_OK elapsedSec=84.56
+```
