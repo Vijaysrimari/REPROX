@@ -193,10 +193,11 @@ function install() {
     }
     return send.call(this, body);
   };
-  function report(reason: unknown) {
+  function report(reason: unknown, level: "error" | "warn" = "error") {
     if (enabled !== false)
       emit({
         kind: "error",
+        level,
         message: (reason instanceof Error
           ? (reason.stack ?? reason.message)
           : String(reason)
@@ -209,7 +210,20 @@ function install() {
     const original = console[level];
     console[level] = (...args: unknown[]) => {
       report(
-        args.map((a) => (a instanceof Error ? a.stack : String(a))).join(" "),
+        args
+          .map((a) => {
+            if (a instanceof Error) return a.stack ?? a.message;
+            if (a && typeof a === "object") {
+              try {
+                return JSON.stringify(a);
+              } catch {
+                return String(a);
+              }
+            }
+            return String(a);
+          })
+          .join(" "),
+        level,
       );
       original.apply(console, args);
     };

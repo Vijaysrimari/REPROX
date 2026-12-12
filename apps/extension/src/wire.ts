@@ -12,7 +12,11 @@ export const wire = z.discriminatedUnion("kind", [
     latencyMs: z.number().nonnegative(),
     failed: z.boolean(),
   }),
-  z.strictObject({ kind: z.literal("error"), message: z.string().max(8192) }),
+  z.strictObject({
+    kind: z.literal("error"),
+    message: z.string().max(8192),
+    level: z.enum(["error", "warn"]).optional(),
+  }),
   z.strictObject({
     kind: z.enum(["websocket", "sse", "beacon", "navigate"]),
     url: z.string().max(8192),

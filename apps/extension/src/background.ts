@@ -124,7 +124,7 @@ async function bundle(s: Session) {
         oracle.failurePointActionId ??= last;
       }
     }
-    if (data.kind === "error" && !oracle.signature) {
+    if (data.kind === "error" && data.level !== "warn" && !oracle.signature) {
       oracle.signature = normalizeSignature(data.message).slice(0, 2048);
       oracle.failurePointActionId = last;
     }
