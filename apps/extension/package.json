@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build"
+    "build": "vite build",
+    "package": "pnpm build && node package-zip.mjs"
   },
   "dependencies": {
     "@noble/ciphers": "1.3.0",
@@ -15,6 +16,7 @@
   "devDependencies": {
     "@types/chrome": "0.0.287",
     "@types/node": "22.19.1",
+    "fflate": "0.8.4",
     "vite": "6.4.1"
   }
 }

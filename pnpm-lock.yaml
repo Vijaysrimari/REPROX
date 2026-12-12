@@ -116,6 +116,9 @@ importers:
       '@types/node':
         specifier: 22.19.1
         version: 22.19.1
+      fflate:
+        specifier: 0.8.4
+        version: 0.8.4
       vite:
         specifier: 6.4.1
         version: 6.4.1(@types/node@22.19.1)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.20.6)

@@ -14,7 +14,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "demo": "pnpm --filter demo-shop start",
-    "bench": "node benchmarks/run.mjs"
+    "bench": "node benchmarks/run.mjs",
+    "package:extension": "pnpm --filter extension package"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
