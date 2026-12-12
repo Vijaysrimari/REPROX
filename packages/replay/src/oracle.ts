@@ -4,8 +4,10 @@ import { asLocator } from "./locators.js";
 import type { Observation, PerRun } from "./types.js";
 
 export function signatureMatches(expected: string, actual: string): boolean {
-  const a = normalizeSignature(expected);
-  const b = normalizeSignature(actual);
+  const canonical = (s: string) =>
+    normalizeSignature(s).replace(/["']/g, "").replace(/:\s+/g, ":");
+  const a = canonical(expected);
+  const b = canonical(actual);
   if (!a || !b) return false;
   return (
     a === b ||

@@ -41,6 +41,12 @@ describe("oracle signature matching and observation", () => {
     ).toBe(true);
     expect(signatureMatches("", "TypeError: boom")).toBe(false);
     expect(signatureMatches("ReferenceError: x", "TypeError: y")).toBe(false);
+    expect(
+      signatureMatches(
+        'ERROR {"message":"Unauthorized"}',
+        "ERROR {message: Unauthorized}",
+      ),
+    ).toBe(true);
   });
 
   test("requires all captured oracle parts and falls back to failedRequests only when needed", async () => {
