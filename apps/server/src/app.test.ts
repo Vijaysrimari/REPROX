@@ -1,0 +1,242 @@
+import { readFileSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, test } from "vitest";
+import { ReproBundle } from "@reprobox/shared";
+import { buildApp, MAX_BODY_BYTES, parseJsonBounded } from "./app.js";
+
+const checkoutBundle = ReproBundle.parse(
+  JSON.parse(
+    readFileSync(
+      new URL("../../../fixtures/golden/checkout.repro", import.meta.url),
+      "utf8",
+    ),
+  ),
+);
+const secretsFixture = JSON.parse(
+  readFileSync(
+    new URL("../../../fixtures/secrets.json", import.meta.url),
+    "utf8",
+  ),
+) as { sample: { console: string[] } };
+
+const tempDirs: string[] = [];
+const appsToClose: Array<() => Promise<void>> = [];
+
+afterEach(async () => {
+  while (appsToClose.length) {
+    await appsToClose.pop()!();
+  }
+  while (tempDirs.length) {
+    await rm(tempDirs.pop()!, { recursive: true, force: true });
+  }
+});
+
+async function setupTestApp(opts?: {
+  allowPrivateTargets?: boolean;
+  minFreeRamMb?: number;
+  uploadLimit?: number;
+}) {
+  const dir = await mkdtemp(join(tmpdir(), "reprobox-srv-"));
+  tempDirs.push(dir);
+  const { app } = await buildApp({
+    dataDir: dir,
+    logger: false,
+    allowPrivateTargets: opts?.allowPrivateTargets ?? false,
+    minFreeRamMb: opts?.minFreeRamMb ?? 1,
+    enqueueBaseline: false,
+    uploadLimit: opts?.uploadLimit,
+  });
+  appsToClose.push(() => app.close());
+  return { app, dir };
+}
+
+describe("server security, fuzzing, and lifecycle", () => {
+  test("healthz responds and depth parser rejects deeply nested JSON", async () => {
+    expect(() => parseJsonBounded('{"a":'.repeat(80) + "1" + "}".repeat(80))).toThrow(
+      /depth/i,
+    );
+    const { app } = await setupTestApp();
+    const res = await app.inject({ method: "GET", url: "/healthz" });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().ok).toBe(true);
+  });
+
+  test("rejects malformed, extra-key, oversize, and secret-leaking bundles cleanly", async () => {
+    const { app } = await setupTestApp();
+
+    const badJson = await app.inject({
+      method: "POST",
+      url: "/api/bundles",
+      headers: { "content-type": "application/json" },
+      payload: "{not valid json",
+    });
+    expect(badJson.statusCode).toBe(400);
+
+    const deepJson = await app.inject({
+      method: "POST",
+      url: "/api/bundles",
+      headers: { "content-type": "application/json" },
+      payload: '{"a":'.repeat(70) + "1" + "}".repeat(70),
+    });
+    expect(deepJson.statusCode).toBe(400);
+
+    const extraKey = await app.inject({
+      method: "POST",
+      url: "/api/bundles",
+      payload: { ...checkoutBundle, unexpectedField: true },
+    });
+    expect(extraKey.statusCode).toBe(400);
+
+    const oversized = await app.inject({
+      method: "POST",
+      url: "/api/bundles",
+      headers: { "content-type": "application/json" },
+      payload: "x".repeat(MAX_BODY_BYTES + 16),
+    });
+    expect(oversized.statusCode).toBe(413);
+
+    for (const badSecret of [
+      secretsFixture.sample.console[5], // provider key (AKIA...)
+      secretsFixture.sample.console[11], // unmarked JWT
+      secretsFixture.sample.console[12], // Luhn card
+    ]) {
+      const leaked = {
+        ...checkoutBundle,
+        initialState: {
+          ...checkoutBundle.initialState,
+          localStorage: { rawKey: badSecret },
+        },
+      };
+      const auditRes = await app.inject({
+        method: "POST",
+        url: "/api/bundles",
+        payload: leaked,
+      });
+      expect(auditRes.statusCode).toBe(422);
+      expect(auditRes.json().error).toMatch(/privacy audit/i);
+    }
+  });
+
+  test("upload, metadata, share token, delete token, SSRF guard, and spec zip work cleanly", async () => {
+    const { app } = await setupTestApp({ allowPrivateTargets: false });
+
+    const upload = await app.inject({
+      method: "POST",
+      url: "/api/bundles",
+      payload: checkoutBundle,
+    });
+    expect(upload.statusCode).toBe(201);
+    const created = upload.json() as {
+      id: string;
+      shareToken: string;
+      deleteToken: string;
+      dashboardUrl: string;
+    };
+    expect(created.id).toMatch(/^bnd_/);
+    expect(created.shareToken.length).toBeGreaterThanOrEqual(20);
+
+    const detail = await app.inject({
+      method: "GET",
+      url: `/api/bundles/${created.id}`,
+    });
+    expect(detail.statusCode).toBe(200);
+    expect(detail.json().redactionCount).toBe(
+      checkoutBundle.meta.redactionCount,
+    );
+
+    const shared = await app.inject({
+      method: "GET",
+      url: `/api/share/${created.shareToken}`,
+    });
+    expect(shared.statusCode).toBe(200);
+    expect(shared.json().readOnly).toBe(true);
+
+    const ssrfVerify = await app.inject({
+      method: "POST",
+      url: `/api/bundles/${created.id}/runs`,
+      payload: {
+        mode: "verify-stubbed",
+        targetUrl: "http://127.0.0.1:4001",
+      },
+    });
+    expect(ssrfVerify.statusCode).toBe(403);
+    expect(ssrfVerify.json().error).toMatch(/Blocked/i);
+
+    const specZip = await app.inject({
+      method: "GET",
+      url: `/api/bundles/${created.id}/spec`,
+    });
+    expect(specZip.statusCode).toBe(200);
+    expect(specZip.headers["content-type"]).toBe("application/zip");
+    expect(specZip.rawPayload.subarray(0, 2).toString("utf8")).toBe("PK");
+
+    const badDelete = await app.inject({
+      method: "DELETE",
+      url: `/api/bundles/${created.id}`,
+      headers: { "x-delete-token": "wrong-token" },
+    });
+    expect(badDelete.statusCode).toBe(403);
+
+    const goodDelete = await app.inject({
+      method: "DELETE",
+      url: `/api/bundles/${created.id}`,
+      headers: { "x-delete-token": created.deleteToken },
+    });
+    expect(goodDelete.statusCode).toBe(200);
+
+    const afterDelete = await app.inject({
+      method: "GET",
+      url: `/api/bundles/${created.id}`,
+    });
+    expect(afterDelete.statusCode).toBe(404);
+  });
+
+  test("enforces memory guard, verify baseline guard, and upload rate limit", async () => {
+    const { app: lowMemApp } = await setupTestApp({ minFreeRamMb: 9_999_999 });
+    const ramBlocked = await lowMemApp.inject({
+      method: "POST",
+      url: "/api/bundles",
+      payload: checkoutBundle,
+    });
+    expect(ramBlocked.statusCode).toBe(503);
+
+    const { app } = await setupTestApp({
+      allowPrivateTargets: true,
+      uploadLimit: 2,
+    });
+    const first = await app.inject({
+      method: "POST",
+      url: "/api/bundles",
+      payload: checkoutBundle,
+    });
+    expect(first.statusCode).toBe(201);
+    const { id } = first.json() as { id: string };
+
+    const missingBaseline = await app.inject({
+      method: "POST",
+      url: `/api/bundles/${id}/runs`,
+      payload: {
+        mode: "verify-stubbed",
+        targetUrl: "http://127.0.0.1:4001",
+      },
+    });
+    expect(missingBaseline.statusCode).toBe(400);
+    expect(missingBaseline.json().error).toMatch(/baseline/i);
+
+    const second = await app.inject({
+      method: "POST",
+      url: "/api/bundles",
+      payload: checkoutBundle,
+    });
+    expect(second.statusCode).toBe(201);
+
+    const third = await app.inject({
+      method: "POST",
+      url: "/api/bundles",
+      payload: checkoutBundle,
+    });
+    expect(third.statusCode).toBe(429);
+  });
+});

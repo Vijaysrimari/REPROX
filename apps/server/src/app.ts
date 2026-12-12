@@ -1,0 +1,226 @@
+import { existsSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import cors from "@fastify/cors";
+import rateLimit from "@fastify/rate-limit";
+import fastifyStatic from "@fastify/static";
+import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
+import {
+  serializerCompiler,
+  validatorCompiler,
+} from "fastify-type-provider-zod";
+import { openDatabase } from "./db/index.js";
+import { isGeminiEnabled } from "./gemini.js";
+import { JobQueue } from "./queue.js";
+import { registerBundleRoutes } from "./routes/bundles.js";
+import { registerRunRoutes } from "./routes/runs.js";
+import { cleanupExpired, ensureDataLayout } from "./storage.js";
+
+export const MAX_JSON_DEPTH = 64;
+export const MAX_BODY_BYTES = 25 * 1024 * 1024;
+
+export function parseJsonBounded(raw: string, maxDepth = MAX_JSON_DEPTH): unknown {
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw.charCodeAt(i);
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === 92 /* \ */) {
+        escaped = true;
+      } else if (ch === 34 /* " */) {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === 34 /* " */) {
+      inString = true;
+    } else if (ch === 123 /* { */ || ch === 91 /* [ */) {
+      depth++;
+      if (depth > maxDepth) {
+        throw new Error(`JSON nesting depth exceeds ${maxDepth}`);
+      }
+    } else if (ch === 125 /* } */ || ch === 93 /* ] */) {
+      depth--;
+    }
+  }
+  return JSON.parse(raw) as unknown;
+}
+
+export interface AppOptions {
+  dataDir?: string;
+  publicUrl?: string;
+  ttlDays?: number;
+  allowPrivateTargets?: boolean;
+  maxConcurrency?: number;
+  minFreeRamMb?: number;
+  webDistDir?: string;
+  logger?: boolean;
+  enqueueBaseline?: boolean;
+  uploadLimit?: number;
+  runLimit?: number;
+}
+
+function defaultWebDist(): string | undefined {
+  const candidates = [
+    resolve(fileURLToPath(new URL("../../web/dist", import.meta.url))),
+    resolve(fileURLToPath(new URL("../web-dist", import.meta.url))),
+    resolve(process.cwd(), "apps/web/dist"),
+  ];
+  return candidates.find((dir) => existsSync(join(dir, "index.html")));
+}
+
+export async function buildApp(options: AppOptions = {}): Promise<{
+  app: FastifyInstance;
+  queue: JobQueue;
+  dataDir: string;
+}> {
+  const dataDir = resolve(options.dataDir ?? process.env.DATA_DIR ?? "/data");
+  await ensureDataLayout(dataDir);
+  const { sqlite, db } = openDatabase(join(dataDir, "reprobox.db"));
+
+  const publicUrl =
+    options.publicUrl ?? process.env.PUBLIC_URL ?? "http://localhost:8787";
+  const ttlDays =
+    options.ttlDays ?? (Number(process.env.TTL_DAYS) || 14);
+  const allowPrivateTargets =
+    options.allowPrivateTargets ??
+    process.env.ALLOW_PRIVATE_TARGETS === "true";
+
+  const queue = new JobQueue(db, {
+    dataDir,
+    concurrency: options.maxConcurrency,
+    minFreeRamMb: options.minFreeRamMb,
+    allowPrivateTargets,
+  });
+
+  const app = Fastify({
+    bodyLimit: MAX_BODY_BYTES,
+    logger: options.logger ?? {
+      level: process.env.LOG_LEVEL ?? "info",
+      redact: [
+        "req.headers.authorization",
+        'req.headers["x-delete-token"]',
+      ],
+      serializers: {
+        req(request) {
+          return {
+            method: request.method,
+            url: request.url,
+          };
+        },
+      },
+    },
+  });
+
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+
+  app.removeContentTypeParser("application/json");
+  app.addContentTypeParser(
+    "application/json",
+    { parseAs: "string" },
+    (_req, body, done) => {
+      try {
+        done(null, parseJsonBounded(body as string, MAX_JSON_DEPTH));
+      } catch (error) {
+        const err = error instanceof Error ? error : new Error(String(error));
+        (err as Error & { statusCode?: number }).statusCode = 400;
+        done(err, undefined);
+      }
+    },
+  );
+
+  const allowedOrigin = new URL(publicUrl).origin;
+  await app.register(cors, {
+    delegator: async (req: FastifyRequest) => {
+      const reqHost = req.headers.host;
+      return {
+        origin: (
+          origin: string | undefined,
+          cb: (err: Error | null, allow: boolean) => void,
+        ) => {
+          if (!origin) {
+            cb(null, true);
+            return;
+          }
+          let sameHost = false;
+          try {
+            sameHost = Boolean(reqHost && new URL(origin).host === reqHost);
+          } catch {
+            sameHost = false;
+          }
+          if (
+            sameHost ||
+            origin === allowedOrigin ||
+            origin === "http://localhost:5173" ||
+            origin === "http://127.0.0.1:5173" ||
+            /^chrome-extension:\/\//.test(origin)
+          ) {
+            cb(null, true);
+            return;
+          }
+          cb(new Error("Origin not allowed by CORS"), false);
+        },
+      };
+    },
+  });
+
+  await app.register(rateLimit, { global: false });
+
+  app.get("/healthz", async () => ({
+    ok: true,
+    freeRamMb: queue.freeRamMb(),
+    queuePending: queue.pending,
+    geminiEnabled: isGeminiEnabled(),
+  }));
+
+  await registerBundleRoutes(app, {
+    db,
+    queue,
+    dataDir,
+    ttlDays,
+    publicUrl,
+    allowPrivateTargets,
+    enqueueBaseline: options.enqueueBaseline ?? true,
+    uploadRateLimit: {
+      max: options.uploadLimit ?? 30,
+      timeWindow: "1 hour",
+    },
+    runRateLimit: {
+      max: options.runLimit ?? 20,
+      timeWindow: "1 hour",
+    },
+  });
+
+  await registerRunRoutes(app, { db, queue, dataDir });
+
+  const webDist = options.webDistDir ?? defaultWebDist();
+  if (webDist && existsSync(join(webDist, "index.html"))) {
+    await app.register(fastifyStatic, {
+      root: webDist,
+      wildcard: false,
+    });
+    app.setNotFoundHandler((req, reply) => {
+      if (req.method === "GET" && !req.url.startsWith("/api/")) {
+        return reply.sendFile("index.html");
+      }
+      return reply.code(404).send({ error: "Not found" });
+    });
+  }
+
+  const cleanupTimer = setInterval(() => {
+    void cleanupExpired(db, dataDir).catch(() => {});
+  }, 3_600_000);
+  cleanupTimer.unref();
+
+  app.addHook("onClose", async () => {
+    clearInterval(cleanupTimer);
+    await queue.close();
+    sqlite.close();
+  });
+
+  return { app, queue, dataDir };
+}
