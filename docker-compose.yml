@@ -1,0 +1,21 @@
+services:
+  server:
+    build: .
+    ports:
+      - "8787:8787"
+    ipc: host
+    environment:
+      PORT: "8787"
+      DATA_DIR: "/data"
+      PUBLIC_URL: "http://localhost:8787"
+      TTL_DAYS: "14"
+      MAX_CONCURRENCY: "1"
+      ALLOW_PRIVATE_TARGETS: "false"
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+      GEMINI_MODEL: "${GEMINI_MODEL:-gemini-2.5-flash}"
+    volumes:
+      - reprobox_data:/data
+    restart: unless-stopped
+
+volumes:
+  reprobox_data:

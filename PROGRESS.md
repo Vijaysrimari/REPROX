@@ -303,3 +303,19 @@ apps/cli build: dist/index.js 65.54 kB
 > playwright test
   15 passed (1.9m)
 ```
+
+## M6 server, dashboard, and Docker
+
+Implemented Fastify 5 backend (`apps/server`) with Drizzle ORM + SQLite committed migrations (`apps/server/drizzle/0000_init.sql`), `p-queue` job runner reusing one Chromium process with isolated contexts and 700 MB RAM / timeout guards, strict SSRF guard (`apps/server/src/ssrf.ts` blocking loopback/private/link-local/CGNAT/ULA/IPv4-mapped IPv6/cloud metadata with `ALLOW_PRIVATE_TARGETS=false` default), JSON depth/size bounds, rate limits, delete/share token hashing, SSE progress streaming, spec ZIP export, and optional Gemini summary (`apps/server/src/gemini.ts`). Built React 18 + Tailwind + TanStack Query + local Shiki dashboard (`apps/web`) with uploader, synchronized step timeline, network/console/spec/history tabs, before/after split slider + pixelmatch diff overlay, CLI localhost callout, and read-only share route. Verified end-to-end inside `mcr.microsoft.com/playwright:v1.66.0-noble` running as `pwuser` and via Playwright E2E. Next milestone is M7 (benchmark suite).
+
+```text
+> docker build -t reprobox-server:m6 . && container upload -> baseline -> verify -> spec
+DOCKER_GATE_OK: bnd_GGhWdveA5RWu REPRODUCED VERIFIED_FIXED zipBytes: 5622
+
+> reprobox@ lint && typecheck && test
+Test Files  13 passed (13)
+     Tests  76 passed (76)
+
+> reprobox@ e2e
+  16 passed (1.9m)
+```

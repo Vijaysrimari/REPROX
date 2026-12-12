@@ -1,0 +1,87 @@
+import { readFile, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, test } from "@playwright/test";
+import { buildApp } from "../apps/server/src/app.js";
+
+test.use({ trace: "off" });
+
+test("dashboard upload, baseline replay, verify-fix slider, and spec download", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  const dataDir = await mkdtemp(join(tmpdir(), "reprobox-m6-e2e-"));
+  const { app } = await buildApp({
+    dataDir,
+    allowPrivateTargets: true,
+    minFreeRamMb: 1,
+    logger: false,
+  });
+
+  const address = await app.listen({ host: "127.0.0.1", port: 0 });
+  try {
+    await page.goto(address);
+    await expect(
+      page.getByRole("heading", { name: "Deterministic Web Bug Reproduction" }),
+    ).toBeVisible();
+
+    await page
+      .locator('input[type="file"]')
+      .setInputFiles("fixtures/golden/checkout.repro");
+
+    await expect(page).toHaveURL(/\/b\/bnd_/);
+    await expect(page.getByText("Save your delete token")).toBeVisible();
+    await expect(page.getByText("1 secrets redacted locally")).toBeVisible();
+    await expect(page.getByText("8 steps")).toBeVisible();
+
+    // Wait for baseline run to finish.
+    try {
+      await expect(page.getByText("Reproduced (3/3)")).toBeVisible({
+        timeout: 45000,
+      });
+    } catch (err) {
+      const list = (await app.inject({ method: "GET", url: "/api/bundles" })).json();
+      const runDetail = list[0]?.baselineRunId
+        ? (await app.inject({ method: "GET", url: `/api/runs/${list[0].baselineRunId}` })).json()
+        : null;
+      throw new Error(`${String(err)}\nRun detail: ${JSON.stringify(runDetail)}`);
+    }
+
+    // Check Timeline, Network, Console, Spec, History tabs.
+    await page.getByRole("tab", { name: "Network" }).click();
+    await expect(page.getByText("POST /api/coupons/apply")).toBeVisible();
+
+    await page.getByRole("tab", { name: "Console" }).click();
+    await expect(page.getByText("discountCents").first()).toBeVisible();
+
+    await page.getByRole("tab", { name: "Spec" }).click();
+    await expect(
+      page.locator("pre").filter({ hasText: "BASE_URL" }),
+    ).toBeVisible();
+
+    // Download .repro and repro.spec.ts zip.
+    const specDlPromise = page.waitForEvent("download");
+    await page.getByRole("link", { name: "repro.spec.ts (.zip)" }).click();
+    const specDl = await specDlPromise;
+    const specPath = await specDl.path();
+    expect(specPath).toBeTruthy();
+    const zipBytes = await readFile(specPath!);
+    expect(zipBytes.subarray(0, 2).toString("utf8")).toBe("PK");
+
+    // Trigger Verify Fix against fixed demo-shop (4001).
+    await page.getByLabel("Target URL").fill("http://127.0.0.1:4001");
+    await page.getByRole("button", { name: "Verify Fix" }).click();
+
+    await expect(page).toHaveURL(/\/r\/run_/);
+    await expect(page.getByText("Verified Fixed")).toBeVisible({
+      timeout: 45000,
+    });
+    await expect(
+      page.getByRole("heading", { name: "Before / After Comparison" }),
+    ).toBeVisible();
+    await expect(page.locator("#split-slider")).toBeVisible();
+  } finally {
+    await app.close();
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
