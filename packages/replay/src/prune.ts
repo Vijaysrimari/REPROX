@@ -20,6 +20,7 @@ export interface PruneOptions {
   headless?: boolean;
   maxReplays?: number;
   maxDurationMs?: number;
+  guardUrl?: (url: string) => Promise<void>;
   runner?: (bundle: Bundle, runs: number) => Promise<RunResult>;
   onProgress?: (message: string) => void;
 }
@@ -171,6 +172,7 @@ export async function pruneBundle(
         mode: "reproduce",
         browser: ownedBrowser,
         runs,
+        guardUrl: options.guardUrl,
       });
     });
 
