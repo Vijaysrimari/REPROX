@@ -319,3 +319,30 @@ Test Files  13 passed (13)
 > reprobox@ e2e
   16 passed (1.9m)
 ```
+
+## M7 real-world benchmarks and iteration
+
+Built `benchmarks/run.mjs`, `benchmarks/bench.ts`, and a self-hosted pre-fix/post-fix Shadow DOM + XHR + SSR target (`benchmarks/real-apps/conduit-mini.ts`). Running `pnpm bench` exposed three real bugs:
+1. `verify-stubbed` and `spec-export.ts` previously served the recorded `htmlSnapshot` on `ssrHint` targets even when verifying a patched URL, masking HTML/SSR fixes (`Conduit Mini`: `PARTIAL_FIX` -> fixed to `VERIFIED_FIXED` and `VERIFIED`).
+2. `determinism.ts` used `context.addInitScript(fn)` which failed under `tsx`/`esbuild` `keepNames` (`ReferenceError: __name is not defined`); switched to self-contained `buildInitScript(...)` string output.
+3. `apps/extension/src/main-world.ts` formatted console error objects via `String(arg)` (`[object Object]`) and allowed `console.warn` to set `failureOracle.signature`; switched to JSON formatting, separate `level: "error" | "warn"`, and canonical quote/colon normalization in `signatureMatches`, bringing `Practice Software Testing` from `NOT_REPRODUCED` to `REPRODUCED (3/3)`.
+
+Re-ran `pnpm bench`, achieving `7/7` baseline `REPRODUCED (3/3)` and `3/3` `VERIFIED_FIXED` across self-hosted and live public targets (`benchmarks/bench-results.json`, `benchmarks/BENCHMARKS.md`).
+
+```text
+# ReproBox Benchmark Results
+Generated: 2026-12-12T16:20:27.514Z · Sample size: 7 scenarios (7/7 baseline REPRODUCED)
+
+| Scenario | Type | Steps (Orig → Pruned) | Redacted | Baseline | Verify | Spec Check | Failure Cause | Duration |
+| --- | --- | --- | ---: | --- | --- | --- | --- | ---: |
+| Demo Shop: Checkout 500 Crash | self-hosted | 8 → 2 | 1 | REPRODUCED (3/3) | VERIFIED_FIXED | VERIFIED | none | 42.8s |
+| Demo Shop: Silent $NaN Bug | self-hosted | 5 → 2 | 1 | REPRODUCED (3/3) | VERIFIED_FIXED | VERIFIED | none | 30.5s |
+| Demo Shop: Drifted Locator | self-hosted | 8 → - | 1 | REPRODUCED (3/3) | LOCATOR_DRIFT | N/A | none | 12.5s |
+| Conduit Mini: Shadow DOM + XHR + SSR | self-hosted | 2 → 1 | 1 | REPRODUCED (3/3) | VERIFIED_FIXED | VERIFIED | none | 18.2s |
+| Playwright TodoMVC (public) | public-live | 4 → 2 | 0 | REPRODUCED (3/3) | N/A | N/A | none | 11.8s |
+| SauceDemo Login Error (public) | public-live | 3 → 3 | 2 | REPRODUCED (3/3) | N/A | N/A | none | 11.0s |
+| Practice Software Testing (public) | public-live | 3 → 1 | 36 | REPRODUCED (3/3) | N/A | N/A | none | 21.8s |
+
+> reprobox@ test: Test Files 14 passed (14), Tests 77 passed (77)
+> reprobox@ e2e: 16 passed (1.9m)
+```
