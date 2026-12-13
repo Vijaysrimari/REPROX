@@ -36,6 +36,8 @@ Below recent bundles, **How it works** walks through recording, replay and verif
 
 The sample replay highlights each step and shows its remaining time during playback. The dashboard follows your system’s reduced-motion setting, and playback starts only when you press Play.
 
+The Chrome popup remembers its own theme and shows elapsed time when reopened during a recording. The preview counts steps, recorded requests, errors (failed HTTP requests plus the first error signature) and redactions. Save the private management token before closing the upload receipt. **Copy link** copies the read-only share URL.
+
 Run `pnpm bench --local` to measure the four self-hosted scenarios. The command prints the results and preserves the full published benchmark report.
 
 ## Architecture

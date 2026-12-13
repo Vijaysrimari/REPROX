@@ -1,1 +1,132 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><title>ReproBox</title><link rel="stylesheet" href="/style.css"><main><h1>ReproBox</h1><p id="status" role="status"></p><button id="start">Reload and record</button><button id="stop" hidden>Stop recording</button><section id="preview" hidden><p id="details"></p><button id="download">Download .repro</button><button id="upload">Upload</button><p id="management-token"></p><button id="copy" hidden>Copy link</button></section></main><script type="module" src="/src/popup.ts"></script></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>ReproBox</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body class="popup" data-state="loading">
+    <header>
+      <div class="brand">
+        <span
+          ><svg aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"
+            /></svg></span
+        >ReproBox
+      </div>
+      <button
+        class="icon"
+        id="theme"
+        aria-label="Toggle color theme"
+        title="Toggle color theme"
+      >
+        <svg class="moon" viewBox="0 0 24 24">
+          <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" />
+        </svg>
+        <svg class="sun" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"
+          />
+        </svg>
+      </button>
+      <button
+        class="icon"
+        id="settings"
+        aria-label="Open settings"
+        title="Open settings"
+      >
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="3" />
+          <path
+            d="m10 2-.6 2.4-2.5 1.4-2.4-.6-2 3.6 1.7 1.9v2.6l-1.7 1.9 2 3.6 2.4-.6 2.5 1.4L10 22h4l.6-2.4 2.5-1.4 2.4.6 2-3.6-1.7-1.9v-2.6l1.7-1.9-2-3.6-2.4.6-2.5-1.4L14 2z"
+          />
+        </svg>
+      </button>
+    </header>
+    <main>
+      <div class="scene" aria-hidden="true">
+        <div class="window">
+          <div class="bar"><i></i><i></i><i></i></div>
+          <div class="page"><b></b><b></b><b></b></div>
+          <svg viewBox="0 0 32 32">
+            <path d="M4 3 12 28l4-9 8 9 4-4-9-8 9-4Z" />
+          </svg>
+          <div class="clock"><i></i><time id="elapsed">00:00</time></div>
+        </div>
+      </div>
+      <h1 role="status" id="status">Opening recorder…</h1>
+      <p id="hint"></p>
+      <p role="alert" id="error" hidden></p>
+      <section id="preview" hidden>
+        <dl id="details">
+          <div>
+            <dt>Steps</dt>
+            <dd id="steps"></dd>
+          </div>
+          <div>
+            <dt>Requests</dt>
+            <dd id="requests"></dd>
+          </div>
+          <div>
+            <dt>Errors</dt>
+            <dd id="errors"></dd>
+          </div>
+          <div>
+            <dt>Redacted</dt>
+            <dd id="redacted"></dd>
+          </div>
+        </dl>
+        <div class="actions">
+          <button id="download" class="primary">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg
+            >Download .repro
+          </button>
+          <button id="upload">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5" /></svg
+            >Upload
+          </button>
+          <button id="copy" hidden>Copy link</button>
+        </div>
+        <div id="receipt" hidden>
+          Save your private management token before closing.
+          <code id="management-token"></code>
+          <button id="copy-token">Copy token</button>
+        </div>
+      </section>
+      <button id="start" class="primary" hidden>
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <circle
+            cx="12"
+            cy="12"
+            r="4"
+            fill="currentColor"
+            stroke="none"
+          /></svg
+        >Reload and record
+      </button>
+      <button id="stop" hidden>
+        <svg viewBox="0 0 24 24">
+          <rect
+            x="5"
+            y="5"
+            width="14"
+            height="14"
+            rx="2"
+            fill="currentColor"
+          /></svg
+        >Stop recording
+      </button>
+    </main>
+    <footer>
+      <svg viewBox="0 0 24 24">
+        <path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6ZM8 12l3 3 5-6" /></svg
+      >Detected secrets are masked locally
+    </footer>
+    <script type="module" src="/src/popup.ts"></script>
+  </body>
+</html>

@@ -36,8 +36,26 @@ for (const scenario of ["checkout", "quantity"] as const)
             "/popup.html?tab=" +
             tabId,
         );
+        await expect(popup.locator("#status")).toHaveText("Record a bug.");
+        const initialTheme = await popup
+          .locator("html")
+          .evaluate((el) => el.classList.contains("dark"));
+        await popup.getByRole("button", { name: "Toggle color theme" }).click();
+        await popup.reload();
+        expect(
+          await popup
+            .locator("html")
+            .evaluate((el) => el.classList.contains("dark")),
+        ).toBe(!initialTheme);
+        await popup.emulateMedia({ reducedMotion: "reduce" });
         await popup.getByRole("button", { name: "Reload and record" }).click();
         await expect(popup.locator("#stop")).toBeVisible();
+        await popup.reload();
+        await expect(popup.locator("#elapsed")).toHaveText(/^\d{2,}:\d{2}$/);
+        await expect(popup.locator(".clock i")).toHaveCSS(
+          "animation-name",
+          "none",
+        );
         await tab.bringToFront();
         await expect(tab.locator("aside")).toBeAttached();
         await tab.getByRole("button", { name: "View notebook" }).click();
@@ -70,6 +88,19 @@ for (const scenario of ["checkout", "quantity"] as const)
         await (await download).saveAs(file);
         const raw = await readFile(file, "utf8"),
           bundle = ReproBundle.parse(JSON.parse(raw));
+        await expect(popup.locator("#steps")).toHaveText(
+          String(bundle.actions.length),
+        );
+        await expect(popup.locator("#redacted")).toHaveText(
+          String(bundle.meta.redactionCount),
+        );
+        await expect(popup.locator("#requests")).toHaveText(
+          String(bundle.networkStubs.flatMap((stub) => stub.sequence).length),
+        );
+        await expect(popup.locator("#errors")).toHaveText(
+          scenario === "checkout" ? "2" : "0",
+        );
+        expect(await popup.evaluate(() => document.body.scrollWidth)).toBe(360);
         expect(raw).not.toContain("fixture-session-only-reprobox");
         expect(audit(bundle)).toEqual([]);
         expect(bundle.networkStubs.map((stub) => stub.urlPattern)).toEqual(
@@ -90,7 +121,11 @@ for (const scenario of ["checkout", "quantity"] as const)
             ),
           ).toBe(true);
         } else {
-          expect(bundle.actions.some(action=>action.type==="select" && action.value==="2")).toBe(true);
+          expect(
+            bundle.actions.some(
+              (action) => action.type === "select" && action.value === "2",
+            ),
+          ).toBe(true);
           expect(bundle.failureOracle.domAssertion?.observedText).toBe(
             "Total: $NaN",
           );

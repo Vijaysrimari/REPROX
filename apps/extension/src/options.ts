@@ -1,3 +1,4 @@
+import "./theme.js";
 const field = document.querySelector<HTMLInputElement>("#server")!;
 field.value =
   (await chrome.storage.local.get("server")).server ?? "http://localhost:8787";

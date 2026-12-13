@@ -251,6 +251,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (message.cmd === "status")
       return {
         recording: !!s,
+        started: s?.started,
         tabId: s?.tabId,
         bundle: await store("exports", "readonly", (o) => o.get("latest")),
       };

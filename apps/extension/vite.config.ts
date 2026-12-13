@@ -32,6 +32,11 @@ export default defineConfig({
             },
           });
         await copyFile("manifest.json", "dist/manifest.json");
+        for (const font of ["archivo", "inter"])
+          await copyFile(
+            "node_modules/@fontsource-variable/" + font + "/LICENSE",
+            "dist/" + font + "-LICENSE.txt",
+          );
       },
     },
   ],

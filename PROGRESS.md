@@ -439,3 +439,19 @@ Gate excerpts (web build, typecheck, lint, dashboard E2E and reduced-motion smok
 1440 reduced active animations 0
 390 reduced active animations 0
 ```
+
+## Chrome recorder popup · 2026-12-13
+
+Applied the dashboard palette, local fonts, grid and pixel artwork to the popup. Added a persistent theme control, elapsed recording time, four preview counts, upload feedback and separate copy actions. The popup follows reduced-motion preferences. Checked light, dark, blocked page, recording, export and local upload states in Chromium. The browser suite includes the six existing local predeployment cases.
+
+Gate excerpts from packaging, Chromium, typecheck, lint and archive verification
+
+```text
+Packaged reprobox-extension.zip (14 files)
+  8 passed (57.4s)
+> tsc --noEmit
+> eslint .
+14 packaged files match local dist
+```
+
+No local blocker. Reload the unpacked extension in Chrome to pick up the new build. No publishing performed.
