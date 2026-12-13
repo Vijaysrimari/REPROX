@@ -3,6 +3,7 @@ import { boundedText } from "./bounded.js";
 import { openEvent } from "./bridge.js";
 import { identify } from "./locators.js";
 import { wire } from "./wire.js";
+import { mountToolbar } from "./toolbar.js";
 import { createScrubber } from "../../../packages/shared/src/scrub.js";
 type Recorder = ReturnType<typeof createScrubber>;
 type Choice =
@@ -33,11 +34,8 @@ async function attach() {
   const lifetime = new AbortController(),
     options = { capture: true, signal: lifetime.signal };
   const port = chrome.runtime.connect({ name: "recording" });
-  let active = true,
-    count = session.count ?? 0,
-    picking = false;
-  let host: HTMLElement | undefined, counter: HTMLElement | undefined;
-  let highlight: HTMLElement | undefined;
+  let active = true, count = session.count ?? 0;
+  let toolbar: ReturnType<typeof mountToolbar> | undefined;
   const bridgeKey = crypto.getRandomValues(new Uint8Array(32));
   const pending = new Set<Promise<unknown>>();
   function record(data: unknown) {
@@ -88,7 +86,7 @@ async function attach() {
       kind: "action",
       action: scrub.scrub({ type, ...descriptor, ...extra, frame, shadowPath }),
     });
-    if (counter) counter.textContent = String(++count) + " steps";
+    toolbar?.update(++count);
   }
   let input: HTMLInputElement | HTMLTextAreaElement | undefined,
     timer: ReturnType<typeof setTimeout> | undefined;
@@ -105,7 +103,6 @@ async function attach() {
     clearTimeout(timer);
     lifetime.abort();
     state("off");
-    host?.remove();
     port.disconnect();
   }
   chrome.runtime.onMessage.addListener((message, _sender, reply) => {
@@ -144,7 +141,7 @@ async function attach() {
   );
   state(btoa(String.fromCharCode(...bridgeKey)));
   const inside = (e: Event) =>
-    e.isTrusted && (!host || !e.composedPath().includes(host));
+    e.isTrusted && !toolbar?.contains(e);
   for (const event of [
     "click",
     "dblclick",
@@ -160,11 +157,10 @@ async function attach() {
         if (!inside(e)) return;
         const el = e.composedPath()[0];
         if (!(el instanceof Element)) return;
-        if (event === "click" && picking) {
-          highlight?.remove();
+        if (event === "click" && toolbar?.picking()) {
           e.preventDefault();
           e.stopImmediatePropagation();
-          picking = false;
+          toolbar.marked();
           const observedText = (el.textContent ?? "").trim().slice(0, 2048);
           record({
             kind: "mark",
@@ -215,69 +211,23 @@ async function attach() {
   }
   if (window === window.top) {
     const show = () => {
-      host = document.createElement("aside");
-      host.style.cssText =
-        "position:fixed;top:12px;right:12px;z-index:2147483647";
-      const root = host.attachShadow({ mode: "closed" }),
-        box = document.createElement("div");
-      box.style.cssText =
-        "font:14px system-ui;background:#fff;color:#342d2d;padding:10px;border:2px solid #a52030;border-radius:8px;display:flex;align-items:center;gap:8px";
-      const badge = document.createElement("strong");
-      badge.textContent = "● REC";
-      badge.style.color = "#aa2030";
-      counter = document.createElement("span");
-      counter.textContent = count + " steps";
-      box.append(badge, counter);
-      for (const [name, handler] of [
-        [
-          "Mark as wrong",
-          () => {
-            picking = true;
-          },
-        ],
-        [
-          "Stop",
-          async () => {
+      toolbar = mountToolbar({
+        count,
+        started: session.started,
+        font: session.font,
+        signal: lifetime.signal,
+        finish: async (cmd) => {
+          if (cmd === "stop") {
             flush();
             await Promise.all([...pending]);
-            const res = await send({ cmd: "stop" });
-            if (res?.error && counter) counter.textContent = res.error;
-          },
-        ],
-        ["Cancel", () => send({ cmd: "cancel" })],
-      ] as const) {
-        const button = document.createElement("button");
-        button.textContent = name;
-        button.onclick = handler;
-        box.append(button);
-      }
-      root.append(box);
-      document.documentElement.append(host);
-      document.addEventListener(
-        "pointermove",
-        (e) => {
-          if (!picking || !inside(e)) return;
-          const element = e.composedPath()[0];
-          if (!(element instanceof Element)) return;
-          if (!highlight) {
-            highlight = document.createElement("div");
-            highlight.style.cssText =
-              "position:fixed;pointer-events:none;outline:2px solid #aa2030;z-index:2147483646";
-            root.append(highlight);
           }
-          const rect = element.getBoundingClientRect();
-          Object.assign(highlight.style, {
-            left: rect.left + "px",
-            top: rect.top + "px",
-            width: rect.width + "px",
-            height: rect.height + "px",
-          });
+          const response = await send({ cmd });
+          if (response?.error) throw new Error(response.error);
         },
-        options,
-      );
+      });
     };
     if (document.documentElement) show();
-    else document.addEventListener("DOMContentLoaded", show, { once: true });
+    else document.addEventListener("DOMContentLoaded", show, { once: true, signal: lifetime.signal });
     const snapshot = async (r: Recorder) => {
       let html: string | null = null;
       try {

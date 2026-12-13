@@ -9,6 +9,7 @@ import {
 } from "../../../packages/shared/src/index.js";
 import { z } from "zod";
 import { wire } from "./wire.js";
+import toolbarFont from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?inline";
 
 const eventData = z.union([
   wire,
@@ -187,7 +188,11 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     const ownTab = !!s && sender.tab?.id === s.tabId;
     if (message.cmd === "hello")
       return ownTab
-        ? { active: true, id: s!.id, salt: s!.salt, count: s!.count }
+        ? {
+            active: true, id: s!.id, salt: s!.salt, count: s!.count,
+            started: s!.started,
+            font: sender.frameId === 0 ? toolbarFont : undefined,
+          }
         : { active: false };
     if (message.cmd === "event" && ownTab && message.recording === s!.id) {
       const data = eventData.parse(message.data);

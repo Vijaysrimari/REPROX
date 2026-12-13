@@ -455,3 +455,21 @@ Packaged reprobox-extension.zip (14 files)
 ```
 
 No local blocker. Reload the unpacked extension in Chrome to pick up the new build. No publishing performed.
+
+## Floating recorder toolbar · 2026-12-13
+
+Replaced the fixed corner controls with a movable bottom toolbar in the existing closed shadow root. It follows the popup theme, uses bundled Inter, and shows elapsed time, steps, selection guidance and stop errors. Added keyboard positioning and Escape to leave selection. Checked both color modes, narrow layouts, dragging, selection, direct stop and cancellation in local Chromium. The export test checks that toolbar interactions leave the action count unchanged.
+
+Gate excerpts from the local package, browser suite including the six predeployment cases, typecheck, lint and toolbar checks
+
+```text
+Packaged reprobox-extension.zip (14 files)
+  8 passed (59.2s)
+> tsc --noEmit
+> eslint .
+Steps after toolbar stop: 2
+Cancel cleared recording: true
+14 packaged files match local dist
+```
+
+No local blockers. Reload the unpacked extension before the next recording. Public release remains out of scope.

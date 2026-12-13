@@ -58,6 +58,27 @@ for (const scenario of ["checkout", "quantity"] as const)
         );
         await tab.bringToFront();
         await expect(tab.locator("aside")).toBeAttached();
+        if (scenario === "checkout") {
+          const bar = tab.locator("aside");
+          const rect = await bar.boundingBox();
+          if (!rect) throw new Error("Recording toolbar missing");
+          await tab.mouse.move(rect.x + 15, rect.y + rect.height / 2);
+          await tab.mouse.down();
+          await tab.mouse.move(80, rect.y - 30, { steps: 6 });
+          await tab.mouse.up();
+          await expect
+            .poll(async () => (await bar.boundingBox())?.x)
+            .toBeLessThan(100);
+          await bar.click({
+            position: { x: rect.width * 0.51, y: rect.height / 2 },
+          });
+          await tab.keyboard.press("Escape");
+          const stepCount = await worker.evaluate(
+            async () =>
+              (await chrome.storage.session.get("recording")).recording.count,
+          );
+          expect(stepCount).toBe(0);
+        }
         await tab.getByRole("button", { name: "View notebook" }).click();
         await tab.getByRole("button", { name: "Add to cart" }).click();
         if (scenario === "checkout") {
@@ -81,6 +102,7 @@ for (const scenario of ["checkout", "quantity"] as const)
         }
         await popup.bringToFront();
         await popup.getByRole("button", { name: "Stop recording" }).click();
+        await expect(tab.locator("aside")).toHaveCount(0);
         await expect(popup.locator("#status")).toHaveText("Recording ready.");
         const download = popup.waitForEvent("download");
         await popup.getByRole("button", { name: "Download .repro" }).click();

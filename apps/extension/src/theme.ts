@@ -11,4 +11,7 @@ export function toggleTheme() {
     themeKey,
     root.classList.toggle("dark") ? "dark" : "light",
   );
+  void chrome.storage.local.set({ [themeKey]: localStorage.getItem(themeKey) });
 }
+if (localStorage.getItem(themeKey))
+  void chrome.storage.local.set({ [themeKey]: localStorage.getItem(themeKey) });
