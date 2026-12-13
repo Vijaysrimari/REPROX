@@ -70,7 +70,9 @@ button("upload", async () => {
     body: JSON.stringify(bundle),
   });
   if (!response.ok) throw new Error("Upload failed (" + response.status + ")");
-  link = (await response.json()).dashboardUrl;
+  const uploaded = await response.json();
+  link = uploaded.shareUrl;
+  ui("management-token").textContent = "Save your management (delete) token: " + uploaded.deleteToken;
   ui("copy").hidden = !link;
   status.textContent = "Uploaded";
 });

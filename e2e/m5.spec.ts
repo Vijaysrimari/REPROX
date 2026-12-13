@@ -7,6 +7,7 @@ import { expect, test } from "@playwright/test";
 import {
   exportSpec,
   pruneBundle,
+  runBundle,
   readExportManifest,
 } from "../packages/replay/src/index.js";
 
@@ -25,6 +26,10 @@ test("prunes golden bundles >=50%, exports standalone spec, and passes CLI workf
     Math.floor(prunedCheckout.report.before * 0.5),
   );
   expect(prunedCheckout.baseline.status).toBe("REPRODUCED");
+  const checked = await runBundle(prunedCheckout.bundle, {
+    browser, mode:"verify-stubbed", targetUrl:"http://127.0.0.1:4001", baseline:prunedCheckout.baseline
+  });
+  expect(checked.status).toBe("VERIFIED_FIXED");
 
   const quantity = JSON.parse(
     await readFile("fixtures/golden/quantity.repro", "utf8"),

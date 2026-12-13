@@ -370,3 +370,37 @@ Status: REPRODUCED (3/3 hits)
 Status: VERIFIED_FIXED
 CLEAN_ROOM_OK elapsedSec=84.56
 ```
+
+## Local release follow-up · 2026-12-13
+
+**Done** Updated the dashboard, upload flow, recent recordings and replay inspector. Checked the rendered dashboard, upload dialog, bundle and comparison views at 390, 768 and 1440 px in Chromium. Added local-only benchmarking. Hardened management authorization, replay routing, redaction, storage and pruning. Rebuilt the extension.
+
+**Decisions** Keep the existing m8 milestone intact. Serve the demo and dashboard on loopback. Use masked card strings and reject valid card numbers. The sample player uses the checkout fixture and captured frames. Server replays block redirects and WebSockets. The Chrome recording check was confirmed by the user.
+
+**Gate excerpts** Ubuntu 24.04 under WSL, Node 22. Build, packaging, lint, typecheck, unit and browser tests exited 0. The browser run included six cases from the existing untracked predeployment suite.
+
+```text
+apps/web build: Done
+apps/cli build: Done
+apps/server build: Done
+Packaged reprobox-extension.zip (10 files)
+
+ Test Files  14 passed (14)
+      Tests  80 passed (80)
+
+Running 22 tests using 6 workers
+  22 passed (1.8m)
+
+> node benchmarks/run.mjs --local
+
+Generated: 2026-12-13T12:25:39.260Z · Sample size: 4 scenarios (4/4 baseline REPRODUCED)
+
+| Scenario | Type | Steps (Orig → Pruned) | Redacted | Baseline | Verify | Spec Check | Failure Cause | Duration |
+| --- | --- | --- | ---: | --- | --- | --- | --- | ---: |
+| Demo Shop: Checkout 500 Crash | self-hosted | 8 → 2 | 1 | REPRODUCED (3/3) | VERIFIED_FIXED | VERIFIED | none | 38.0s |
+| Demo Shop: Silent $NaN Bug | self-hosted | 5 → 2 | 1 | REPRODUCED (3/3) | VERIFIED_FIXED | VERIFIED | none | 27.6s |
+| Demo Shop: Drifted Locator | self-hosted | 8 → - | 1 | REPRODUCED (3/3) | LOCATOR_DRIFT | N/A | none | 12.3s |
+| Conduit Mini: Shadow DOM + XHR + SSR | self-hosted | 2 → 1 | 1 | REPRODUCED (3/3) | VERIFIED_FIXED | VERIFIED | none | 14.4s |
+```
+
+**Next and blockers** No local blocker. Public deployment and external benchmarks remain outside the requested release.

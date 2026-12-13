@@ -107,10 +107,9 @@ export class JobQueue {
   private async getBrowser(): Promise<Browser> {
     if (this.browser?.isConnected()) return this.browser;
     if (!this.browserLaunch) {
-      const args =
-        process.env.PLAYWRIGHT_NO_SANDBOX === "true" ? ["--no-sandbox"] : [];
+      const chromiumSandbox = process.env.PLAYWRIGHT_NO_SANDBOX !== "true";
       this.browserLaunch = chromium
-        .launch({ headless: true, args })
+        .launch({ headless: true, chromiumSandbox })
         .then((b) => {
           this.browser = b;
           b.on("disconnected", () => {
@@ -288,7 +287,6 @@ export class JobQueue {
           });
         });
 
-        await saveBundleFile(this.config.dataDir, bundleId, pruned.bundle);
         const dir = runArtifactsDir(this.config.dataDir, runId);
         await rm(join(this.config.dataDir, "bundles", `${bundleId}.summary.json`), {
           force: true,
@@ -312,6 +310,7 @@ export class JobQueue {
           },
         );
 
+        if (baselineRun.status !== "REPRODUCED") throw new Error("Pruned bundle failed its final reproduction check");
         for (const filePath of [...new Set(baselineRun.artifacts)]) {
           const rel = relative(dir, filePath).replace(/\\/g, "/");
           await this.db.insert(artifacts).values({
@@ -331,6 +330,7 @@ export class JobQueue {
             : undefined,
         }));
 
+        await saveBundleFile(this.config.dataDir, bundleId, pruned.bundle);
         await this.db
           .update(bundles)
           .set({
@@ -376,7 +376,6 @@ export class JobQueue {
   }
 
   async close(): Promise<void> {
-    this.queue.clear();
     await this.queue.onIdle();
     await this.killBrowser();
   }

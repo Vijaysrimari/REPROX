@@ -11,6 +11,8 @@
   "include": [
     "packages",
     "apps",
-    "e2e"
+    "e2e",
+    "benchmarks",
+    "*.config.ts"
   ]
 }

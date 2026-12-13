@@ -18,10 +18,12 @@
     "package:extension": "pnpm --filter extension package"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.0",
     "@eslint/js": "9.39.1",
+    "@playwright/test": "1.66.0",
+    "@types/node": "22.19.1",
     "eslint": "9.39.1",
     "prettier": "3.6.2",
+    "tsx": "4.20.6",
     "typescript": "5.9.3",
     "typescript-eslint": "8.48.1",
     "vitest": "3.2.4"

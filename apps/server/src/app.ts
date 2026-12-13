@@ -1,3 +1,5 @@
+import { inArray } from "drizzle-orm";
+import { runs } from "./db/schema.js";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -81,8 +83,12 @@ export async function buildApp(options: AppOptions = {}): Promise<{
   await ensureDataLayout(dataDir);
   const { sqlite, db } = openDatabase(join(dataDir, "reprobox.db"));
 
+  // Jobs are in-process. A restarted worker cannot resume prior browser contexts.
+  await db.update(runs).set({status:"error",verdict:"INFRA_ERROR",finishedAt:Date.now(),
+    error:"Replay worker restarted before this job completed"}).where(inArray(runs.status, ["queued","running"]));
+
   const publicUrl =
-    options.publicUrl ?? process.env.PUBLIC_URL ?? "http://localhost:8787";
+    options.publicUrl ?? process.env.PUBLIC_URL ?? process.env.RENDER_EXTERNAL_URL ?? "http://localhost:8787";
   const ttlDays =
     options.ttlDays ?? (Number(process.env.TTL_DAYS) || 14);
   const allowPrivateTargets =
@@ -108,7 +114,7 @@ export async function buildApp(options: AppOptions = {}): Promise<{
         req(request) {
           return {
             method: request.method,
-            url: request.url,
+            route: request.routeOptions?.url ?? "(unmatched)",
           };
         },
       },

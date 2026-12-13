@@ -1,6 +1,6 @@
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, gt, inArray } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { strToU8, zipSync } from "fflate";
@@ -77,6 +77,17 @@ export async function registerBundleRoutes(
 ): Promise<void> {
   const typed = app.withTypeProvider<ZodTypeProvider>();
 
+  typed.addHook("preHandler", async (req, reply) => {
+    if (req.method !== "POST" || !req.routeOptions.url?.startsWith("/api/bundles/:id/")) return;
+    const { id } = req.params as { id: string };
+    const row = await deps.db.query.bundles.findFirst({ where: eq(bundles.id, id) });
+    if (!row || row.expiresAt <= Date.now()) return reply.code(404).send({error: "Bundle not found"});
+    const token = req.headers["x-delete-token"];
+    if (typeof token !== "string" || !tokensMatch(token, row.deleteTokenHash)) {
+      return reply.code(403).send({error: "This action requires the management token returned at upload."});
+    }
+  });
+
   typed.post(
     "/api/bundles",
     {
@@ -122,35 +133,41 @@ export async function registerBundleRoutes(
       const path = await saveBundleFile(deps.dataDir, id, bundle);
       const baselineRunId = randomId("run");
 
-      await deps.db.insert(bundles).values({
-        id,
-        title: bundleTitle(bundle.meta.url),
-        url: bundle.meta.url,
-        createdAt: now,
-        expiresAt,
-        redactionCount: bundle.meta.redactionCount,
-        stepsOriginal: bundle.actions.length,
-        stepsPruned: null,
-        path,
-        baselineRunId,
-        shareTokenHash: hashToken(shareToken),
-        deleteTokenHash: hashToken(deleteToken),
-      });
+      try {
+        deps.db.transaction(tx => {
+          tx.insert(bundles).values({
+            id,
+            title: bundleTitle(bundle.meta.url),
+            url: bundle.meta.url,
+            createdAt: now,
+            expiresAt,
+            redactionCount: bundle.meta.redactionCount,
+            stepsOriginal: bundle.actions.length,
+            stepsPruned: null,
+            path,
+            baselineRunId,
+            shareTokenHash: hashToken(shareToken),
+            deleteTokenHash: hashToken(deleteToken),
+          }).run();
 
-      await deps.db.insert(shareLinks).values({
-        tokenHash: hashToken(shareToken),
-        bundleId: id,
-        expiresAt,
-      });
+          tx.insert(shareLinks).values({
+            tokenHash: hashToken(shareToken),
+            bundleId: id,
+            expiresAt,
+          }).run();
 
-      await deps.db.insert(runs).values({
-        id: baselineRunId,
-        bundleId: id,
-        mode: "reproduce",
-        targetUrl: null,
-        status: "queued",
-      });
-
+          tx.insert(runs).values({
+            id: baselineRunId,
+            bundleId: id,
+            mode: "reproduce",
+            targetUrl: null,
+            status: "queued",
+          }).run();
+        });
+      } catch (error) {
+        await rm(path, {force:true});
+        throw error;
+      }
       if (deps.enqueueBaseline) {
         deps.queue.enqueueRun({
           runId: baselineRunId,
@@ -172,10 +189,16 @@ export async function registerBundleRoutes(
     },
   );
 
-  typed.get("/api/bundles", async () => {
+  typed.get("/api/bundles", async (req) => {
+    const supplied = req.headers["x-reprobox-recent"];
+    const ids = typeof supplied === "string"
+      ? supplied.split(",").slice(0, 25).filter(id => /^bnd_[A-Za-z0-9_-]{12}$/.test(id))
+      : [];
+    if (!ids.length) return [];
     const rows = await deps.db
       .select()
       .from(bundles)
+      .where(and(inArray(bundles.id, ids), gt(bundles.expiresAt, Date.now())))
       .orderBy(desc(bundles.createdAt))
       .limit(100);
     const items = await Promise.all(
@@ -313,8 +336,7 @@ export async function registerBundleRoutes(
         : undefined;
       const token =
         (req.headers["x-delete-token"] as string | undefined) ??
-        bearer ??
-        ((req.query as Record<string, string | undefined>)?.deleteToken);
+        bearer;
 
       if (!token || !tokensMatch(token, row.deleteTokenHash)) {
         return reply.code(403).send({ error: "Invalid delete token" });

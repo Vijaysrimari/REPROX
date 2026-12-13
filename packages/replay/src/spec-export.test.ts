@@ -23,6 +23,11 @@ const checkoutBundle = ReproBundle.parse(
 );
 
 describe("spec-export", () => {
+  test("keeps multiline action labels on their comment line", () => {
+    const bundle = structuredClone(checkoutBundle);
+    bundle.actions[0].id = "first\nsecond\u2028third";
+    expect(generateSpecFiles(bundle)["repro.spec.ts"]).toContain("// first second third:");
+  });
   test("emits standalone spec files with pinned version, BASE_URL, fallback comments, and baseline tier", async () => {
     const baseline: RunResult = {
       status: "REPRODUCED",

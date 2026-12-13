@@ -4,7 +4,7 @@ import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { AppDatabase } from "../db/index.js";
-import { artifacts, runs } from "../db/schema.js";
+import { artifacts, bundles, runs } from "../db/schema.js";
 import type { JobQueue, RunEvent } from "../queue.js";
 import { runArtifactsDir, safeResolveWithin } from "../storage.js";
 
@@ -22,6 +22,14 @@ export async function registerRunRoutes(
   deps: { db: AppDatabase; queue: JobQueue; dataDir: string },
 ): Promise<void> {
   const typed = app.withTypeProvider<ZodTypeProvider>();
+
+  typed.addHook("preHandler", async (req, reply) => {
+    if (!req.routeOptions.url?.startsWith("/api/runs/")) return;
+    const { id } = req.params as {id:string};
+    const parent = await deps.db.select({expiresAt: bundles.expiresAt}).from(runs)
+      .innerJoin(bundles, eq(bundles.id, runs.bundleId)).where(eq(runs.id,id)).get();
+    if (!parent || parent.expiresAt <= Date.now()) return reply.code(404).send({error:"Run not found"});
+  });
 
   typed.get(
     "/api/runs/:id",
@@ -147,7 +155,7 @@ export async function registerRunRoutes(
       if (!row) {
         return reply.code(404).send({ error: "Run not found" });
       }
-      const rel = decodeURIComponent(req.params["*"]);
+      const rel = req.params["*"];
       let absPath: string;
       try {
         absPath = safeResolveWithin(

@@ -2,11 +2,10 @@ import { spawn } from "node:child_process";
 import process from "node:process";
 
 const child = spawn(
-  process.platform === "win32" ? "pnpm.cmd" : "pnpm",
-  ["exec", "tsx", "benchmarks/bench.ts"],
+  process.execPath,
+  ["--import", "tsx", "benchmarks/bench.ts", ...process.argv.slice(2)],
   {
     stdio: "inherit",
-    shell: process.platform === "win32",
   },
 );
 

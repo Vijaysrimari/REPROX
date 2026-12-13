@@ -83,14 +83,16 @@ function formatActionStep(
   resolvedTier?: Tier,
 ): string[] {
   const lines: string[] = [];
+  const label = action.id.replace(/[\r\n\u2028\u2029]/g, " ");
   if (action.type === "navigate") {
     const dest = new URL(action.url ?? recordedOrigin);
+    if (!["http:", "https:"].includes(dest.protocol) || dest.username || dest.password) throw new Error("Unsupported recorded navigation URL");
     const rel =
       dest.origin === recordedOrigin
         ? dest.pathname + dest.search + dest.hash
         : dest.href;
     lines.push(
-      `  // ${action.id}: navigate`,
+      `  // ${label}: navigate`,
       `  {`,
       `    const nextUrl = ${dest.origin === recordedOrigin ? `new URL(${JSON.stringify(rel)}, BASE).href` : JSON.stringify(rel)};`,
       `    if (page.url() !== nextUrl) await page.goto(nextUrl, { waitUntil: 'domcontentloaded' });`,
@@ -101,17 +103,16 @@ function formatActionStep(
 
   const chosen = resolvedTier ?? action.locators[0];
   if (!chosen) {
-    lines.push(`  // ${action.id}: no locators available`);
-    return lines;
+    throw new Error("Cannot export an action without a locator");
   }
   const fallbacks = action.locators.filter(
     (t) => JSON.stringify(t) !== JSON.stringify(chosen),
   );
   const root = targetRootExpr(action);
   const expr = locatorExpr(root, chosen);
-  lines.push(`  // ${action.id}: ${action.type} (${chosen.strategy})`);
+  lines.push(`  // ${label}: ${action.type} (${chosen.strategy})`);
   for (const fb of fallbacks) {
-    lines.push(`  // fallback (${fb.strategy}): ${locatorExpr(root, fb)}`);
+    lines.push(`  // fallback (${fb.strategy}): ${locatorExpr(root, fb).replace(/[\u2028\u2029]/g, " ")}`);
   }
 
   switch (action.type) {

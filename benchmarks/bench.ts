@@ -387,6 +387,12 @@ async function main() {
       }),
     );
 
+    if (process.argv.includes("--local")) {
+      console.log(renderMarkdown(results, new Date().toISOString()));
+      if (results.some(entry => entry.failureCause !== "none" || entry.specVerified === false)) process.exitCode = 1;
+      return;
+    }
+
     results.push(
       await runBenchmarkCase(browser, {
         name: "Playwright TodoMVC (public)",

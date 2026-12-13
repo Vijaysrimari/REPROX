@@ -22,16 +22,22 @@ test("dashboard upload, baseline replay, verify-fix slider, and spec download", 
   try {
     await page.goto(address);
     await expect(
-      page.getByRole("heading", { name: "Deterministic Web Bug Reproduction" }),
+      page.getByRole("heading", { name: /Reproduce the bug.*Verify the fix/i }),
     ).toBeVisible();
 
+    await page.getByRole("link", { name: "Play demo" }).click();
+    await page.getByRole("button", { name: "Pause replay" }).click();
+    await page.getByRole("tab", { name: "Network" }).click();
+    await expect(page.getByText("POST /api/coupons/apply")).toBeVisible();
+    await page.getByRole("link", { name: "New replay" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
     await page
       .locator('input[type="file"]')
       .setInputFiles("fixtures/golden/checkout.repro");
 
     await expect(page).toHaveURL(/\/b\/bnd_/);
     await expect(page.getByText("Save your delete token")).toBeVisible();
-    await expect(page.getByText("1 secrets redacted locally")).toBeVisible();
+    await expect(page.getByText("1 secret redacted locally")).toBeVisible();
     await expect(page.getByText("8 steps")).toBeVisible();
 
     // Wait for baseline run to finish.
@@ -40,11 +46,20 @@ test("dashboard upload, baseline replay, verify-fix slider, and spec download", 
         timeout: 45000,
       });
     } catch (err) {
-      const list = (await app.inject({ method: "GET", url: "/api/bundles" })).json();
+      const list = (
+        await app.inject({ method: "GET", url: "/api/bundles" })
+      ).json();
       const runDetail = list[0]?.baselineRunId
-        ? (await app.inject({ method: "GET", url: `/api/runs/${list[0].baselineRunId}` })).json()
+        ? (
+            await app.inject({
+              method: "GET",
+              url: `/api/runs/${list[0].baselineRunId}`,
+            })
+          ).json()
         : null;
-      throw new Error(`${String(err)}\nRun detail: ${JSON.stringify(runDetail)}`);
+      throw new Error(
+        `${String(err)}\nRun detail: ${JSON.stringify(runDetail)}`,
+      );
     }
 
     // Check Timeline, Network, Console, Spec, History tabs.

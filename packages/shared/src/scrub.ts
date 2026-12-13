@@ -208,11 +208,12 @@ export function createScrubber(
       .replace(pan, mask);
   }
 
-  function walk(value: unknown): unknown {
+  function walk(value: unknown, protectedValue = false): unknown {
+    if (protectedValue && (typeof value === "string" || typeof value === "number")) return mask(String(value));
     if (typeof value === "string") return text(value);
     if (typeof value === "number" && isCard(String(value)))
       return mask(String(value));
-    if (Array.isArray(value)) return value.map(walk);
+    if (Array.isArray(value)) return value.map(item => walk(item, protectedValue));
     if (value && typeof value === "object")
       return Object.fromEntries(
         Object.entries(value).map(([key, item]) => {
@@ -222,10 +223,7 @@ export function createScrubber(
             /^Bearer\s+/i.test(item)
           )
             return [key, patterns(item)];
-          const secret =
-            sensitive.test(key) &&
-            (typeof item === "string" || typeof item === "number");
-          return [key, secret ? mask(String(item)) : walk(item)];
+          return [text(key), walk(item, protectedValue || sensitive.test(key))];
         }),
       );
     return value;

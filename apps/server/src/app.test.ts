@@ -153,9 +153,19 @@ describe("server security, fuzzing, and lifecycle", () => {
     expect(shared.statusCode).toBe(200);
     expect(shared.json().readOnly).toBe(true);
 
+    expect((await app.inject({url: "/api/bundles"})).json()).toEqual([]);
+    const recent = await app.inject({url: "/api/bundles", headers: {"x-reprobox-recent": created.id}});
+    expect(recent.json().map((item: {id:string}) => item.id)).toEqual([created.id]);
+    for (const action of ["runs", "prune", "summary"]) {
+      const response = await app.inject({method:"POST",url:`/api/bundles/${created.id}/${action}`,
+        headers: {"x-delete-token": created.shareToken}, payload: action==="runs"?{mode:"reproduce"}:{}});
+      expect(response.statusCode).toBe(403);
+    }
+
     const ssrfVerify = await app.inject({
       method: "POST",
       url: `/api/bundles/${created.id}/runs`,
+      headers: {"x-delete-token": created.deleteToken},
       payload: {
         mode: "verify-stubbed",
         targetUrl: "http://127.0.0.1:4001",
@@ -212,11 +222,12 @@ describe("server security, fuzzing, and lifecycle", () => {
       payload: checkoutBundle,
     });
     expect(first.statusCode).toBe(201);
-    const { id } = first.json() as { id: string };
+    const { id, deleteToken } = first.json() as { id: string; deleteToken: string };
 
     const missingBaseline = await app.inject({
       method: "POST",
       url: `/api/bundles/${id}/runs`,
+      headers: {"x-delete-token": deleteToken},
       payload: {
         mode: "verify-stubbed",
         targetUrl: "http://127.0.0.1:4001",

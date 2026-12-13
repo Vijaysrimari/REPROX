@@ -98,7 +98,8 @@ const TOKENS_KEY = "reprobox.bundleTokens";
 export function getRecentIds(): string[] {
   try {
     const raw = localStorage.getItem(RECENT_KEY);
-    return raw ? (JSON.parse(raw) as string[]) : [];
+    const ids: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string").slice(0, 25) : [];
   } catch {
     return [];
   }
@@ -148,8 +149,14 @@ async function jsonFetch<T>(url: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
+function managementHeaders(id: string): Record<string, string> {
+  const token = getStoredTokens(id).deleteToken ?? window.prompt("Enter the management (delete) token from your upload");
+  if (!token) throw new Error("Management token required");
+  return { "x-delete-token": token };
+}
+
 export const api = {
-  listBundles: () => jsonFetch<BundleSummaryRow[]>("/api/bundles"),
+  listBundles: (ids: string[]) => jsonFetch<BundleSummaryRow[]>("/api/bundles", {headers: {"x-reprobox-recent": ids.join(",")}}),
   getBundle: (id: string) => jsonFetch<BundleDetailResponse>(`/api/bundles/${id}`),
   getSharedBundle: (token: string) =>
     jsonFetch<BundleDetailResponse>(`/api/share/${token}`),
@@ -174,12 +181,12 @@ export const api = {
   ) =>
     jsonFetch<{ runId: string }>(`/api/bundles/${id}/runs`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { ...managementHeaders(id), "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
   startPrune: (id: string) =>
     jsonFetch<{ runId: string }>(`/api/bundles/${id}/prune`, {
-      method: "POST",
+      method: "POST", headers: managementHeaders(id),
     }),
   getRun: (runId: string) => jsonFetch<RunDetailResponse>(`/api/runs/${runId}`),
   getSpecPreview: (id: string, shareToken?: string) =>
@@ -191,6 +198,6 @@ export const api = {
   generateSummary: (id: string) =>
     jsonFetch<{ available: boolean; cached: boolean; summary: AiSummaryData | null }>(
       `/api/bundles/${id}/summary`,
-      { method: "POST" },
+      { method: "POST", headers: managementHeaders(id) },
     ),
 };

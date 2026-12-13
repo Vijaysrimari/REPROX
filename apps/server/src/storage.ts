@@ -1,6 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
-import { basename, join, relative, resolve, sep } from "node:path";
+import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { lt } from "drizzle-orm";
 import type { ReproBundle } from "@reprobox/shared";
 import type { AppDatabase } from "./db/index.js";
@@ -47,7 +47,13 @@ export async function saveBundleFile(
   bundle: ReproBundle,
 ): Promise<string> {
   const path = bundleFilePath(dataDir, id);
-  await writeFile(path, JSON.stringify(bundle), "utf8");
+  const tmp = path + "." + randomToken(12) + ".tmp";
+  try {
+    await writeFile(tmp, JSON.stringify(bundle), {encoding:"utf8",flag:"wx",mode:0o600});
+    await rename(tmp,path);
+  } finally {
+    await rm(tmp,{force:true});
+  }
   return path;
 }
 
@@ -72,7 +78,7 @@ export function safeResolveWithin(baseDir: string, unsafeRel: string): string {
   const root = resolve(baseDir);
   const candidate = resolve(root, unsafeRel);
   const rel = relative(root, candidate);
-  if (!rel || rel.startsWith("..") || rel.includes(`..${sep}`) || candidate === root) {
+  if (!rel || isAbsolute(rel) || rel.startsWith("..") || rel.includes(`..${sep}`) || candidate === root) {
     throw new Error("Invalid artifact path");
   }
   return candidate;

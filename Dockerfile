@@ -15,6 +15,7 @@ COPY apps/extension/package.json apps/extension/package.json
 
 RUN pnpm install --frozen-lockfile --config.onlyBuiltDependencies=better-sqlite3
 
+COPY fixtures/golden/checkout.repro ./fixtures/golden/checkout.repro
 COPY packages ./packages
 COPY apps/server ./apps/server
 COPY apps/web ./apps/web

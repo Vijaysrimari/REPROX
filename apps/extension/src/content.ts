@@ -63,12 +63,16 @@ async function attach() {
           frame.supported = false;
           break;
         }
-        const peers = Array.from(
-          item.ownerDocument.querySelectorAll("iframe,frame"),
-        );
-        frame.chain.unshift(
-          "iframe:nth-of-type(" + (peers.indexOf(item) + 1) + ")",
-        );
+        const segments: string[] = [];
+        let element: Element | null = item;
+        while (element) {
+          const tag = element.localName;
+          const parent: Element | null = element.parentElement;
+          const peers = parent ? Array.from(parent.children).filter(child => child.localName === tag) : [element];
+          segments.unshift(tag + ":nth-of-type(" + (peers.indexOf(element) + 1) + ")");
+          element = parent;
+        }
+        frame.chain.unshift(segments.join(" > "));
         frameWindow = frameWindow.parent;
       }
     } catch {

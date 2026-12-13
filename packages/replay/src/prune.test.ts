@@ -137,6 +137,13 @@ describe("pruner", () => {
     expect(result.bundle.networkStubs[0].sequence).toHaveLength(1);
   });
 
+  test("rejects a reduction when the fallback cannot reproduce the failure", async () => {
+    const bundle = makeBundle([mkAction("act_4", "click", undefined, "apply")]);
+    await expect(pruneBundle(bundle, {
+      runner: async candidate => fakeResult(candidate.actions, false),
+    })).rejects.toThrow(/confirm/);
+  });
+
   test("falls back to Stage 2 if 3/3 confirmation fails", async () => {
     const bundle = makeBundle([
       mkAction("act_1", "click", undefined, "setup"),

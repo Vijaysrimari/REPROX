@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { chromium, type Browser, type Page } from "playwright";
+import { chromium, type Browser, type Page, type Route } from "playwright";
 import { ReproBundle } from "../../shared/src/index.js";
 import { compareScreens } from "./artifacts.js";
 import { classify } from "./classify.js";
@@ -202,6 +202,31 @@ async function replay(
     let authDocument = false;
     let guardFailure = false;
 
+    // Playwright continues browser redirects internally. Hosted runs must
+    // authorize each destination before connecting, including after redirects.
+    const forward = async (route: Route) => {
+      if (!options.guardUrl) return route.continue();
+      const response = await route.fetch({maxRedirects: 0, timeout: options.timeouts?.navigation ?? 15000});
+      try {
+        if ([301,302,303,307,308].includes(response.status()) && response.headers().location) {
+          const next = new URL(response.headers().location, route.request().url());
+          await options.guardUrl(next.href);
+          if (route.request().isNavigationRequest() && /\/login(?:\/|$)/i.test(next.pathname)) {
+            authDocument = true;
+            await route.fulfill({status:401,contentType:"text/plain",body:"Sign-in required"});
+            return;
+          }
+          throw new Error("Hosted replay requires the final destination URL for redirects");
+        }
+        await route.fulfill({response});
+      } finally { await response.dispose(); }
+    };
+    if (options.guardUrl) {
+      await context.routeWebSocket("**/*", socket => {
+        result.warnings.push("Hosted replay blocked an unsupported WebSocket");
+        socket.close();
+      });
+    }
     await context.route("**/*", async (route) => {
       const request = route.request();
       const url = request.url();
@@ -232,7 +257,7 @@ async function replay(
           return;
         }
         if (!["fetch", "xhr"].includes(request.resourceType())) {
-          await route.continue();
+          await forward(route);
           return;
         }
         if (
@@ -240,7 +265,7 @@ async function replay(
           to.origin === new URL(entry).origin &&
           !options.stubPrefixes?.some((p) => to.pathname.startsWith(p))
         ) {
-          await route.continue();
+          await forward(route);
           return;
         }
         const stub = await seq.take(
@@ -263,6 +288,9 @@ async function replay(
         );
         if (options.preserveTiming !== false) {
           await pause(Math.min(1500, Math.max(0, stub.latencyMs)));
+        }
+        if (options.guardUrl && [301,302,303,307,308].includes(stub.status) && Object.keys(headers).some(key=>key.toLowerCase()==="location")) {
+          throw new Error("Recorded redirect cannot be served in hosted replay");
         }
         await route.fulfill({
           status: stub.status,
@@ -409,7 +437,7 @@ async function replay(
           result.failedRequests,
         ),
       );
-      if (options.mode === "verify-stubbed" && result.unmatchedRequests.length) {
+      if (options.mode !== "reproduce" && (!reachedStop || result.unmatchedRequests.length)) {
         result.issue = "INFRA_ERROR";
       }
     }

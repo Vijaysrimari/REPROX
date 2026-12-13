@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
-import { Link, Route, Routes } from "react-router-dom";
-import { Moon, Sun } from "lucide-react";
+import { Link, Route, Routes, useLocation } from "react-router-dom";
+import { Box, Moon, Sun, Menu, X, ArrowUpRight } from "lucide-react";
 import { BundleDetailPage } from "./pages/BundleDetailPage.js";
 import { HomePage } from "./pages/HomePage.js";
 import { RunDetailPage } from "./pages/RunDetailPage.js";
 import { SharePage } from "./pages/SharePage.js";
 
 export function App() {
+  const location = useLocation();
+  const [menu, setMenu] = useState(false);
+  useEffect(() => setMenu(false), [location]);
   const [dark, setDark] = useState(() => {
     try {
       return localStorage.getItem("reprobox.theme") === "dark";
@@ -26,24 +29,52 @@ export function App() {
 
   return (
     <div className="min-h-screen">
-      <nav className="border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <Link to="/" className="flex items-center gap-2 font-bold tracking-tight">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-rose-600" />
+      <nav className="mast" aria-label="Main">
+        <div className="wrap mast-inner">
+          <Link to="/" className="brand">
+            <span>
+              <Box size={22} strokeWidth={2.3} />
+            </span>
             ReproBox
           </Link>
-          <button
-            type="button"
-            aria-label="Toggle color theme"
-            onClick={() => setDark((d) => !d)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
-          >
-            {dark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-            {dark ? "Light" : "Dark"}
-          </button>
+          <div className="navlinks" id="navigation" data-open={menu}>
+            <Link
+              to="/"
+              aria-current={
+                location.pathname === "/" && !location.hash ? "page" : undefined
+              }
+            >
+              Dashboard
+            </Link>
+            <Link to="/#recent">Recent bundles</Link>
+            <Link to="/#guide">How it works</Link>
+          </div>
+          <div className="tools">
+            <button
+              type="button"
+              className="theme"
+              aria-label="Toggle color theme"
+              onClick={() => setDark((d) => !d)}
+            >
+              {dark ? <Sun size={18} /> : <Moon size={17} />}
+            </button>
+            <Link className="primary small" to="/#upload">
+              New replay <ArrowUpRight size={15} />
+            </Link>
+            <button
+              type="button"
+              className="menu"
+              aria-controls="navigation"
+              aria-expanded={menu}
+              aria-label="Menu"
+              onClick={() => setMenu(!menu)}
+            >
+              {menu ? <X size={18} /> : <Menu size={18} />}
+            </button>
+          </div>
         </div>
       </nav>
-      <main className="mx-auto max-w-6xl px-4 py-6">
+      <main className={location.pathname === "/" ? "wrap" : "wrap detail"}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/b/:id" element={<BundleDetailPage />} />

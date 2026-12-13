@@ -25,10 +25,14 @@ node apps/cli/dist/index.js verify fixtures/golden/checkout.repro --url http://1
 To launch the local server and web dashboard (`http://localhost:8787`):
 
 ```bash
-ALLOW_PRIVATE_TARGETS=true DATA_DIR=./data pnpm --filter @reprobox/server start
+HOST=127.0.0.1 ALLOW_PRIVATE_TARGETS=true DATA_DIR=./data pnpm --filter @reprobox/server start
 ```
 
+On the dashboard, choose **Play demo** to inspect the checkout recording without uploading anything. The timeline uses screenshots captured from the local demo shop. Network and Console show data from the golden recording. Choose **Download sample** and then **Upload bundle** to run it against the local demo shop. The browser remembers your recent uploads, management tokens and color theme in local storage.
+
 ---
+
+Run `pnpm bench --local` to measure the four self-hosted scenarios. The command prints the results and preserves the full published benchmark report.
 
 ## Architecture
 
@@ -82,9 +86,9 @@ flowchart LR
 
 - **Local scrubbing & server audit**: Secrets are tokenized locally before IndexedDB write. On upload (`POST /api/bundles`), the server runs a detect-only `audit()` and rejects bundles containing surviving unmarked JWTs, Luhn-valid cards, or provider keys (`HTTP 422`).
 - **Extension permissions rationale**: `<all_urls>` allows capturing bugs on any site a reporter visits; hooks remain dormant unless the user explicitly starts recording on a tab. No screenshots, video, or `chrome.debugger` are used inside the extension.
-- **SSRF guard (`apps/server/src/ssrf.ts`)**: `ALLOW_PRIVATE_TARGETS` defaults to `false`. Only `http:`/`https:` URLs without embedded credentials are permitted. DNS `A`/`AAAA` lookups block loopback, RFC1918 private ranges, link-local, CGNAT, IPv6 ULA/link-local, IPv4-mapped IPv6, and cloud metadata endpoints (`169.254.169.254`, `metadata.google.internal`) both pre-flight and on every Playwright routed request and redirect. For defense in depth against DNS rebinding, pair with platform egress firewall rules blocking RFC1918/metadata CIDR ranges.
+- **SSRF guard (`apps/server/src/ssrf.ts`)**: `ALLOW_PRIVATE_TARGETS` defaults to `false`. Only `http:`/`https:` URLs without embedded credentials are permitted. DNS `A`/`AAAA` lookups block loopback, RFC1918 private ranges, link-local, CGNAT, IPv6 ULA/link-local, IPv4-mapped IPv6, and cloud metadata endpoints (`169.254.169.254`, `metadata.google.internal`) before hosted HTTP requests. Hosted runs block WebSockets and stop on HTTP redirects; use the final target URL. Local CLI runs retain normal browser redirect handling. For defense in depth against DNS rebinding, pair with platform egress firewall rules blocking RFC1918/metadata CIDR ranges.
 - **Browser & parser isolation**: Docker runs as non-root `pwuser` with Chromium sandbox enabled (`--ipc=host` recommended; set `PLAYWRIGHT_NO_SANDBOX=true` only if host seccomp restricts namespaces). JSON uploads enforce a 25 MB size cap and max nesting depth of 64 before parsing.
-- **Access, limits & retention**: Unguessable bundle IDs, 128-bit `shareToken`, single-display `deleteToken` (stored as SHA-256 hashes), rate limits (30 uploads/hr, 20 runs/hr per IP), 700 MB free-memory guard, and automatic hourly TTL cleanup (`TTL_DAYS=14`). Bundle bodies are never logged.
+- **Access, limits & retention**: Unguessable bundle IDs, 128-bit `shareToken`, single-display `deleteToken` (stored as SHA-256 hashes), rate limits (30 uploads/hr, 20 runs/hr per IP), 700 MB free-memory guard, and automatic hourly TTL cleanup (`TTL_DAYS=14`). The home page lists only bundle IDs already known to the browser. Run, prune, summary, and delete operations require the upload management token in the `x-delete-token` header. Share links grant read access. Request logs use route templates to keep tokens out of logs.
 
 ---
 

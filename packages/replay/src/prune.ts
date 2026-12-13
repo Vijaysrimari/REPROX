@@ -274,14 +274,25 @@ export async function pruneBundle(
     }
 
     const candidateBundle = buildCandidate(bundle, finalActions);
-    const consumed = baseline.perRun[0]?.consumed ?? [];
+    if (!matchesOracle(bundle, finalActions, baseline)) {
+      throw new Error("Pruning could not confirm the original failure in the retained steps");
+    }
+    const consumed = baseline.perRun.flatMap(run => run.consumed);
     const finalBundle = ReproBundle.parse({
       ...candidateBundle,
       networkStubs: rebuildStubs(bundle.networkStubs, consumed),
     });
 
+    let confirmedBundle = candidateBundle;
+    if (JSON.stringify(finalBundle.networkStubs) !== JSON.stringify(candidateBundle.networkStubs)) {
+      const trimmed = await execute(finalBundle, 3);
+      if (matchesOracle(bundle, finalActions, trimmed)) {
+        confirmedBundle = finalBundle;
+        baseline = trimmed;
+      }
+    }
     return {
-      bundle: finalBundle,
+      bundle: confirmedBundle,
       baseline,
       report: {
         before: bundle.actions.length,

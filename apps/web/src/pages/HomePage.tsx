@@ -1,19 +1,48 @@
-import { useState, type DragEvent } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "react-router-dom";
-import { Upload, FileCode2, ShieldCheck } from "lucide-react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import {
+  Upload,
+  FileBox,
+  ArrowUpRight,
+  X,
+  Play,
+  History,
+  CircleHelp,
+} from "lucide-react";
 import { api, getRecentIds, saveRecentBundle } from "../api.js";
 import { StatusBadge } from "../components/StatusBadge.js";
 
+import { SampleReplay } from "../components/SampleReplay.js";
+
 export function HomePage() {
+  const [playing, setPlaying] = useState(false);
+  const [playSession, restart] = useState(0);
+  const modal = useRef<HTMLDialogElement>(null);
+  const location = useLocation();
   const navigate = useNavigate();
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [guide, setGuide] = useState(false);
+  useEffect(() => {
+    if (location.hash === "#upload" || location.hash === "#guide") {
+      setGuide(location.hash === "#guide");
+      if (location.hash === "#guide") setError(null);
+      modal.current?.showModal();
+    } else {
+      modal.current?.close();
+      if (location.hash === "#recent")
+        document.getElementById("recent")?.scrollIntoView();
+      else if (location.hash === "#sample")
+        document.getElementById("sample")?.scrollIntoView();
+      else window.scrollTo(0, 0);
+    }
+  }, [location]);
   const recentIds = getRecentIds();
 
   const bundlesQuery = useQuery({
-    queryKey: ["bundles"],
-    queryFn: api.listBundles,
+    queryKey: ["bundles", recentIds],
+    queryFn: () => api.listBundles(recentIds),
   });
 
   const uploadMutation = useMutation({
@@ -37,136 +66,175 @@ export function HomePage() {
 
   const handleFiles = (files: FileList | null) => {
     const file = files?.[0];
-    if (!file) return;
+    if (!file || uploadMutation.isPending) return;
+    if (file.size > 25 * 1024 * 1024) {
+      setError("Bundle exceeds the 25 MB upload limit.");
+      return;
+    }
     setError(null);
     uploadMutation.mutate(file);
   };
 
-  const onDrop = (e: DragEvent<HTMLLabelElement>) => {
-    e.preventDefault();
-    setDragging(false);
-    handleFiles(e.dataTransfer.files);
-  };
-
   return (
-    <div className="space-y-8">
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-        <div className="max-w-2xl space-y-2">
-          <h1 className="text-2xl font-bold tracking-tight">
-            Deterministic Web Bug Reproduction
-          </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            Upload a locally scrubbed <code>.repro</code> bundle recorded by the Chrome extension to replay it 3/3 times, prune redundant clicks, export a standalone Playwright test, and verify patched builds.
+    <div
+      className="home"
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+          setDragging(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragging(false);
+        if (!modal.current?.open) navigate("/#upload");
+        setGuide(false);
+        handleFiles(e.dataTransfer.files);
+      }}
+    >
+      <section className="hero">
+        <h1>
+          Reproduce the bug.
+          <br />
+          <span>Verify the fix.</span>
+        </h1>
+        <div className="intro">
+          <p>
+            Turn a browser recording into a repeatable Playwright test. Replay
+            the failure, trim the steps, and check your fix.
           </p>
+          <div className="actions">
+            <Link to="/#upload" className="primary">
+              <Upload size={17} />
+              Upload bundle
+            </Link>
+            <Link
+              to="/#sample"
+              className="secondary"
+              onClick={() => {
+                restart((v) => v + 1);
+                setPlaying(true);
+              }}
+            >
+              <Play size={15} fill="currentColor" />
+              Play demo
+            </Link>
+          </div>
         </div>
-
-        <label
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={onDrop}
-          className={`mt-5 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-10 text-center transition ${
-            dragging
-              ? "border-rose-500 bg-rose-50 dark:bg-rose-950/30"
-              : "border-slate-300 hover:border-slate-400 dark:border-slate-700 dark:hover:border-slate-600"
-          }`}
-        >
-          <Upload className="h-8 w-8 text-slate-500" />
-          <p className="mt-3 text-sm font-medium">
-            {uploadMutation.isPending
-              ? "Validating and auditing bundle..."
-              : "Drop a .repro bundle here, or click to select"}
-          </p>
-          <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            Server runs detect-only secret audit before storing (25 MB max)
-          </p>
-          <input
-            type="file"
-            accept=".repro,.json"
-            className="sr-only"
-            disabled={uploadMutation.isPending}
-            onChange={(e) => handleFiles(e.target.files)}
-          />
-        </label>
-
-        {error && (
-          <div
-            role="alert"
-            className="mt-4 rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200"
-          >
-            {error}
-          </div>
-        )}
       </section>
-
-      {recentIds.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-            Recent Browser Uploads
-          </h2>
-          <div className="flex flex-wrap gap-2">
-            {recentIds.map((id) => (
-              <Link
-                key={id}
-                to={`/b/${id}`}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-mono text-xs hover:border-rose-400 dark:border-slate-800 dark:bg-slate-900"
-              >
-                {id}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="space-y-3">
-        <h2 className="text-base font-semibold">Uploaded Bundles</h2>
+      <SampleReplay
+        key={playSession}
+        playing={playing}
+        setPlaying={setPlaying}
+      />
+      <section id="recent" className="recent">
+        <h2>
+          <History size={22} /> Recent bundles
+        </h2>
         {bundlesQuery.isLoading ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">
-            Loading bundles...
-          </div>
+          <p role="status">Loading recordings…</p>
         ) : bundlesQuery.isError ? (
-          <div className="rounded-xl border border-rose-300 bg-rose-50 p-6 text-sm text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
-            Failed to load bundles: {(bundlesQuery.error as Error).message}
-          </div>
-        ) : !bundlesQuery.data?.length ? (
-          <div className="flex flex-col items-center rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">
-            <FileCode2 className="h-8 w-8 text-slate-400" />
-            <p className="mt-2">No bundles uploaded yet. Drop a <code>.repro</code> file above to get started.</p>
-          </div>
+          <p role="alert">
+            Couldn’t load your recordings.{" "}
+            <button onClick={() => void bundlesQuery.refetch()}>Retry</button>
+          </p>
+        ) : bundlesQuery.data?.length ? (
+          bundlesQuery.data.map((b) => (
+            <Link key={b.id} className="recent-row" to={"/b/" + b.id}>
+              <FileBox size={20} />
+              <span>
+                <strong>{b.title}</strong>
+                <small>
+                  {new Date(b.createdAt).toLocaleString()} ·{" "}
+                  {b.stepsPruned ?? b.stepsOriginal} steps · {b.redactionCount}{" "}
+                  redacted
+                </small>
+              </span>
+              <StatusBadge status={b.baselineVerdict ?? b.baselineStatus} />
+              <ArrowUpRight size={16} />
+            </Link>
+          ))
         ) : (
-          <div className="grid gap-3 md:grid-cols-2">
-            {bundlesQuery.data.map((b) => (
-              <Link
-                key={b.id}
-                to={`/b/${b.id}`}
-                className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-slate-400 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h3 className="truncate font-semibold">{b.title}</h3>
-                    <p className="truncate font-mono text-xs text-slate-500">
-                      {b.url}
-                    </p>
-                  </div>
-                  <StatusBadge status={b.baselineVerdict ?? b.baselineStatus} />
-                </div>
-                <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-400">
-                  <span>
-                    {b.stepsPruned !== null
-                      ? `${b.stepsOriginal} → ${b.stepsPruned} steps`
-                      : `${b.stepsOriginal} steps`}
-                  </span>
-                  <span>{b.redactionCount} redacted</span>
-                  <span className="ml-auto font-mono text-[11px]">{b.id}</span>
-                </div>
-              </Link>
-            ))}
+          <div className="empty">
+            <FileBox size={21} /> Your uploaded recordings will appear here.
+            <Link to="/#upload">Upload a bundle</Link>
           </div>
         )}
       </section>
+      {dragging && !modal.current?.open && (
+        <div className="drag-cover">Drop your .repro file here</div>
+      )}
+      <dialog
+        ref={modal}
+        aria-labelledby="dialog-title"
+        onClose={() => {
+          setError(null);
+          if (["#upload", "#guide"].includes(location.hash))
+            navigate("/", { replace: true });
+        }}
+      >
+        <button
+          className="close"
+          aria-label="Close"
+          onClick={() => modal.current?.close()}
+        >
+          <X size={19} />
+        </button>
+        <h2 id="dialog-title">
+          {guide ? "How ReproBox works" : "Upload a bundle"}
+        </h2>
+        {guide ? (
+          <ol>
+            <li>
+              <strong>Record the bug.</strong> Open ReproBox in Chrome, choose
+              Reload and record, and repeat the failing steps.
+            </li>
+            <li>
+              <strong>Save the recording.</strong> For a silent error, click
+              Mark as wrong and select the incorrect text. Stop and download the
+              .repro file.
+            </li>
+            <li>
+              <strong>Check the fix.</strong> Upload the bundle. Once the
+              failure reproduces in three runs, enter your patched URL and
+              choose Verify Fix.
+            </li>
+          </ol>
+        ) : (
+          <>
+            <label className="drop" data-active={dragging}>
+              <Upload size={28} />
+              <strong>
+                {uploadMutation.isPending
+                  ? "Auditing bundle…"
+                  : "Drop a .repro file here"}
+              </strong>
+              <span>or choose a file · 25 MB maximum</span>
+              <input
+                type="file"
+                aria-label="Choose recording"
+                className="sr-only"
+                accept=".repro,.json"
+                disabled={uploadMutation.isPending}
+                onChange={(e) => {
+                  handleFiles(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <p className="hint">
+              The server checks for exposed secrets before saving your
+              recording.
+            </p>
+            {error && <p role="alert">{error}</p>}
+            <Link to="/#guide" className="help">
+              <CircleHelp size={16} /> How do I record a bug?
+            </Link>
+          </>
+        )}
+      </dialog>
     </div>
   );
 }
