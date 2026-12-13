@@ -21,6 +21,13 @@ test("dashboard upload, baseline replay, verify-fix slider, and spec download", 
   const address = await app.listen({ host: "127.0.0.1", port: 0 });
   try {
     await page.goto(address);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(page.locator(".hero h1")).toHaveCSS("animation-name", "none");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect(page.locator(".hero h1")).toHaveCSS(
+      "animation-name",
+      "rise-in",
+    );
     await expect(
       page.getByRole("heading", { name: /Reproduce the bug.*Verify the fix/i }),
     ).toBeVisible();
@@ -42,7 +49,9 @@ test("dashboard upload, baseline replay, verify-fix slider, and spec download", 
     await footer.getByText("Back to top").click();
     await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
     await page.getByRole("link", { name: "Play demo" }).click();
+    await expect(page.locator(".step-timer")).toBeVisible();
     await page.getByRole("button", { name: "Pause replay" }).click();
+    await expect(page.locator(".step-timer")).toHaveCount(0);
     await page.getByRole("tab", { name: "Network" }).click();
     await expect(page.getByText("POST /api/coupons/apply")).toBeVisible();
     await page.getByRole("link", { name: "New replay" }).click();

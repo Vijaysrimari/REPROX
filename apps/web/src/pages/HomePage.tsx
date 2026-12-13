@@ -15,6 +15,7 @@ import { StatusBadge } from "../components/StatusBadge.js";
 
 import { SampleReplay } from "../components/SampleReplay.js";
 import { DashboardGuide } from "../components/DashboardExtras.js";
+import "../motion.css";
 
 export function HomePage() {
   const [playing, setPlaying] = useState(false);
@@ -25,6 +26,21 @@ export function HomePage() {
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [guide, setGuide] = useState(false);
+  const home = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add("arrived");
+        observer.unobserve(entry.target);
+      }
+    });
+    home.current
+      ?.querySelectorAll(".recent, .workflow h2, .workflow li, .faq")
+      .forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
+  }, []);
   useEffect(() => {
     if (location.hash === "#upload" || location.hash === "#guide") {
       setGuide(location.hash === "#guide");
@@ -76,6 +92,7 @@ export function HomePage() {
 
   return (
     <div
+      ref={home}
       className="home"
       onDragOver={(e) => {
         e.preventDefault();
@@ -97,7 +114,19 @@ export function HomePage() {
         <h1>
           Reproduce the bug.
           <br />
-          <span>Verify the fix.</span>
+          <span>
+            Verify the{" "}
+            <em>
+              fix.
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 100 14"
+                preserveAspectRatio="none"
+              >
+                <path pathLength="1" d="M3 10 Q45 -1 96 5 Q83 6 69 11" />
+              </svg>
+            </em>
+          </span>
         </h1>
         <div className="intro">
           <p>
@@ -123,11 +152,13 @@ export function HomePage() {
           </div>
         </div>
       </section>
-      <SampleReplay
-        key={playSession}
-        playing={playing}
-        setPlaying={setPlaying}
-      />
+      <div className="replay-stage">
+        <SampleReplay
+          key={playSession}
+          playing={playing}
+          setPlaying={setPlaying}
+        />
+      </div>
       <section id="recent" className="recent">
         <h2>
           <History size={22} /> Recent bundles

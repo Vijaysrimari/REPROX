@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   ListTree,
   Network,
@@ -18,6 +18,7 @@ import {
 import raw from "../../../../fixtures/golden/checkout.repro?raw";
 import type { ReproBundle } from "@reprobox/shared";
 const demo: ReproBundle = JSON.parse(raw);
+const stepDuration = 1250;
 const steps = [
   "View notebook",
   "Open product",
@@ -65,7 +66,7 @@ export function SampleReplay({
     const timer = setTimeout(() => {
       if (index === 7) setPlaying(false);
       else select(index + 1);
-    }, 1250);
+    }, stepDuration);
     return () => clearTimeout(timer);
   }, [index, playing, setPlaying]);
   function jump(i: number) {
@@ -109,7 +110,12 @@ export function SampleReplay({
         </a>
       </div>
       <div className="inspector">
-        <div className="rail" role="tabpanel" aria-label={tabs[tab][0]}>
+        <div
+          key={tab}
+          className="rail"
+          role="tabpanel"
+          aria-label={tabs[tab][0]}
+        >
           <div className="sample-title">
             <span className="shop-icon">
               <ShoppingBag size={18} />
@@ -120,7 +126,15 @@ export function SampleReplay({
             </div>
           </div>
           {tab === 0 && (
-            <div className="step-list">
+            <div
+              className="step-list"
+              style={
+                {
+                  "--current": index,
+                  "--count": demo.actions.length,
+                } as CSSProperties
+              }
+            >
               {demo.actions.map((a, i) => {
                 const Icon =
                   a.type === "navigate"
@@ -178,13 +192,25 @@ export function SampleReplay({
               </span>
             </div>
             <div className="frame">
-              <img src={screenshot} alt={"Demo shop after " + steps[index]} />
+              <img
+                key={screenshot}
+                src={screenshot}
+                alt={"Demo shop after " + steps[index]}
+              />
               {index === 7 && (
                 <div className="crash">
                   <CircleAlert size={23} />
                   Checkout went blank
                   <small>{demo.failureOracle.signature}</small>
                 </div>
+              )}
+              {playing && (
+                <div
+                  key={index}
+                  aria-hidden="true"
+                  className="step-timer"
+                  style={{ animationDuration: stepDuration + "ms" }}
+                />
               )}
             </div>
           </div>

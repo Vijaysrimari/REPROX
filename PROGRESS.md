@@ -420,3 +420,22 @@ Gate excerpts from the web build, typecheck, lint, dashboard Playwright test and
   1 passed (16.8s)
 Mobile footer upload dialog visible: true
 ```
+
+## Dashboard motion · 2026-12-13
+
+Added entrance and scroll transitions, a drawn headline accent, sample playback timing and step tracking. Verified the live dashboard in Chromium at four widths and adjusted the narrow header. No new dependencies or local blockers.
+
+Gate excerpts (web build, typecheck, lint, dashboard E2E and reduced-motion smoke test)
+
+```text
+✓ built in 3.97s
+> tsc --noEmit
+> eslint .
+  ✓  1 e2e/m6.spec.ts:9:1 › dashboard upload, baseline replay, verify-fix slider, and spec download (14.6s)
+
+  1 passed (16.9s)
+320 reduced active animations 0
+768 reduced active animations 0
+1440 reduced active animations 0
+390 reduced active animations 0
+```

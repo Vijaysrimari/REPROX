@@ -34,6 +34,8 @@ On the dashboard, choose **Play demo** to inspect the checkout recording without
 
 Below recent bundles, **How it works** walks through recording, replay and verification. The dashboard footer links to the recording guide, common questions and replay tools.
 
+The sample replay highlights each step and shows its remaining time during playback. The dashboard follows your system’s reduced-motion setting, and playback starts only when you press Play.
+
 Run `pnpm bench --local` to measure the four self-hosted scenarios. The command prints the results and preserves the full published benchmark report.
 
 ## Architecture

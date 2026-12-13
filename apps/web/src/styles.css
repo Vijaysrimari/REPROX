@@ -790,6 +790,17 @@ dialog li {
   }
 }
 @media (max-width: 370px) {
+  .mast-inner {
+    width: calc(100% - 24px);
+  }
+  .mast .brand {
+    font-size: 18px;
+    gap: 6px;
+  }
+  .tools .small {
+    white-space: nowrap;
+    padding-inline: 7px;
+  }
   .tools .small svg,
   .tabstrip button svg {
     display: none;
