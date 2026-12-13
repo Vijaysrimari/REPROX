@@ -32,6 +32,8 @@ On the dashboard, choose **Play demo** to inspect the checkout recording without
 
 ---
 
+Below recent bundles, **How it works** walks through recording, replay and verification. The dashboard footer links to the recording guide, common questions and replay tools.
+
 Run `pnpm bench --local` to measure the four self-hosted scenarios. The command prints the results and preserves the full published benchmark report.
 
 ## Architecture

@@ -5,6 +5,18 @@ import { BundleDetailPage } from "./pages/BundleDetailPage.js";
 import { HomePage } from "./pages/HomePage.js";
 import { RunDetailPage } from "./pages/RunDetailPage.js";
 import { SharePage } from "./pages/SharePage.js";
+import { DashboardFooter } from "./components/DashboardExtras.js";
+
+function Brand() {
+  return (
+    <Link to="/" className="brand">
+      <span>
+        <Box size={22} strokeWidth={2.3} />
+      </span>
+      ReproBox
+    </Link>
+  );
+}
 
 export function App() {
   const location = useLocation();
@@ -31,12 +43,7 @@ export function App() {
     <div className="min-h-screen">
       <nav className="mast" aria-label="Main">
         <div className="wrap mast-inner">
-          <Link to="/" className="brand">
-            <span>
-              <Box size={22} strokeWidth={2.3} />
-            </span>
-            ReproBox
-          </Link>
+          <Brand />
           <div className="navlinks" id="navigation" data-open={menu}>
             <Link
               to="/"
@@ -47,7 +54,7 @@ export function App() {
               Dashboard
             </Link>
             <Link to="/#recent">Recent bundles</Link>
-            <Link to="/#guide">How it works</Link>
+            <Link to="/#workflow">How it works</Link>
           </div>
           <div className="tools">
             <button
@@ -82,6 +89,11 @@ export function App() {
           <Route path="/s/:token" element={<SharePage />} />
         </Routes>
       </main>
+      {location.pathname === "/" && (
+        <DashboardFooter>
+          <Brand />
+        </DashboardFooter>
+      )}
     </div>
   );
 }

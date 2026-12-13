@@ -136,10 +136,10 @@ dialog h2,
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  background: #b5e653;
-  color: #194931;
 }
 .brand span {
+  background: var(--green);
+  color: var(--paper);
   box-shadow: inset 0 -2px #264e2c26;
   transform: rotate(-5deg);
 }
@@ -799,5 +799,240 @@ dialog li {
   }
   .actions a {
     font-size: 13px;
+  }
+}
+
+.workflow,
+.faq {
+  border-top: 1px solid var(--rule);
+  padding: clamp(50px, 7vw, 92px) 0;
+}
+.workflow h2,
+.faq h2,
+.workflow h3 {
+  font-family: "Archivo Variable", sans-serif;
+  font-variation-settings:
+    "wdth" 88,
+    "wght" 600;
+  letter-spacing: -0.035em;
+  font-size: clamp(38px, 4.6vw, 56px);
+  line-height: 1.02;
+  text-wrap: balance;
+}
+.workflow h2 span,
+.faq h2 span {
+  color: var(--green);
+}
+.workflow ol {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 44px;
+  gap: clamp(24px, 3vw, 48px);
+}
+.workflow h3 {
+  font-size: 27px;
+  margin: 24px 0 10px;
+}
+.workflow p,
+.faq p {
+  font-size: 15px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.step-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 148px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  color: var(--green);
+  background:
+    linear-gradient(var(--grid) 1px, transparent 1px) center / 24px 24px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) center / 24px 24px,
+    radial-gradient(ellipse at bottom, var(--tint), var(--wash));
+}
+.step-art span,
+.dashboard-footer h2 {
+  font: 500 12px/1.5 monospace;
+  letter-spacing: 0.065em;
+}
+.step-art span {
+  position: absolute;
+  left: 16px;
+  top: 14px;
+}
+.step-art svg {
+  width: 76px;
+  height: 76px;
+  padding: 17px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  box-shadow:
+    0 4px var(--tint),
+    0 8px 16px #15271312;
+  border-radius: 18px;
+  transform: rotate(-6deg);
+}
+.workflow li:nth-child(2) svg {
+  transform: rotate(6deg);
+}
+.workflow li:last-child svg {
+  background: var(--green);
+  color: var(--paper);
+}
+.faq {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 6%;
+}
+.faq details {
+  border-bottom: 1px solid var(--rule);
+}
+.faq details:first-child {
+  border-top: 1px solid var(--rule);
+}
+.faq summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  font-weight: 550;
+  font-size: 17px;
+  padding: 21px 0;
+}
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq summary:hover,
+.faq details[open] summary {
+  color: var(--green);
+}
+.faq svg {
+  flex-shrink: 0;
+}
+.faq details[open] svg {
+  transform: rotate(45deg);
+}
+.faq p {
+  padding: 0 32px 24px 0;
+}
+.dashboard-footer {
+  background: linear-gradient(#22211f, #191816);
+  color: #c5c2bb;
+  position: relative;
+  isolation: isolate;
+}
+.dashboard-footer:before {
+  content: "";
+  position: absolute;
+  inset: auto 0 59px;
+  height: 54px;
+  z-index: -1;
+  background: repeating-conic-gradient(#ffffff0c 0 25%, #ffffff05 0 50%) 0
+    0/12px 12px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='312' height='54'%3E%3Cpath d='M0 54V30h24V12h12v12h12v18h24V30h36V6h24v30h12V24h24v18h48V18h24V0h12v24h24v12h36v18Z'/%3E%3C/svg%3E")
+    repeat-x;
+}
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr 1fr auto;
+  gap: 36px;
+  padding: 68px 0 106px;
+  align-items: start;
+}
+.dashboard-footer .brand {
+  color: white;
+  width: fit-content;
+}
+.footer-grid p {
+  max-width: 255px;
+  line-height: 1.65;
+  margin-top: 16px;
+}
+.dashboard-footer h2 {
+  color: #f7f6f3;
+  text-transform: uppercase;
+  margin: 6px 0 20px;
+}
+.dashboard-footer h2 span {
+  color: #88d9ab;
+  margin-right: 7px;
+}
+.footer-grid nav a,
+.footer-base a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  min-height: 35px;
+}
+.footer-grid nav a:hover,
+.footer-base a:hover {
+  color: #88d9ab;
+}
+.footer-grid nav svg {
+  opacity: 0.72;
+}
+.footer-base {
+  height: 60px;
+  border-top: 1px solid #ffffff20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.footer-base small {
+  font-size: inherit;
+}
+@media (max-width: 940px) {
+  .footer-grid {
+    grid-template-columns: 1.3fr 1fr 1fr;
+    gap: 24px;
+  }
+  .footer-grid .primary {
+    width: fit-content;
+  }
+}
+@media (max-width: 720px) {
+  .recent {
+    padding-bottom: 50px;
+  }
+  .workflow ol,
+  .faq {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  .workflow ol {
+    margin-top: 30px;
+  }
+  .workflow h3 {
+    margin-top: 18px;
+  }
+  .step-art {
+    height: 124px;
+  }
+  .faq summary {
+    font-size: 16px;
+    padding-block: 18px;
+  }
+  .footer-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 26px 12px;
+    padding: 46px 0 90px;
+    font-size: 13px;
+  }
+  .footer-grid > div,
+  .footer-grid .primary {
+    grid-column: 1/-1;
+  }
+  .footer-grid nav a {
+    gap: 6px;
+    min-height: 40px;
+  }
+  .footer-grid nav svg {
+    flex-shrink: 0;
   }
 }

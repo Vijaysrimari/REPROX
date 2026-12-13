@@ -14,6 +14,7 @@ import { api, getRecentIds, saveRecentBundle } from "../api.js";
 import { StatusBadge } from "../components/StatusBadge.js";
 
 import { SampleReplay } from "../components/SampleReplay.js";
+import { DashboardGuide } from "../components/DashboardExtras.js";
 
 export function HomePage() {
   const [playing, setPlaying] = useState(false);
@@ -31,10 +32,8 @@ export function HomePage() {
       modal.current?.showModal();
     } else {
       modal.current?.close();
-      if (location.hash === "#recent")
-        document.getElementById("recent")?.scrollIntoView();
-      else if (location.hash === "#sample")
-        document.getElementById("sample")?.scrollIntoView();
+      const section = document.getElementById(location.hash.slice(1));
+      if (section) section.scrollIntoView();
       else window.scrollTo(0, 0);
     }
   }, [location]);
@@ -163,6 +162,7 @@ export function HomePage() {
           </div>
         )}
       </section>
+      <DashboardGuide />
       {dragging && !modal.current?.open && (
         <div className="drag-cover">Drop your .repro file here</div>
       )}

@@ -25,6 +25,22 @@ test("dashboard upload, baseline replay, verify-fix slider, and spec download", 
       page.getByRole("heading", { name: /Reproduce the bug.*Verify the fix/i }),
     ).toBeVisible();
 
+    const footer = page.getByRole("contentinfo");
+    await footer.getByText("How it works").click();
+    await expect(page.locator("#workflow-title")).toBeInViewport();
+    await footer.getByText("Common questions").click();
+    const question = page.locator("#faq summary").first();
+    await question.focus();
+    await question.press("Enter");
+    await expect(page.locator("#faq details[open] p")).toBeVisible();
+    await footer.getByText("Recording guide").click();
+    await expect(
+      page.getByRole("dialog", { name: "How ReproBox works" }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await footer.getByText("Back to top").click();
+    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
     await page.getByRole("link", { name: "Play demo" }).click();
     await page.getByRole("button", { name: "Pause replay" }).click();
     await page.getByRole("tab", { name: "Network" }).click();

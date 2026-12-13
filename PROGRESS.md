@@ -404,3 +404,19 @@ Generated: 2026-12-13T12:25:39.260Z · Sample size: 4 scenarios (4/4 baseline RE
 ```
 
 **Next and blockers** No local blocker. Public deployment and external benchmarks remain outside the requested release.
+
+## Dashboard sections · 2026-12-13
+
+Added a three-step guide, keyboard-accessible FAQ and dashboard footer. The cube uses the current theme accent. Verified the new sections at 320, 390, 768 and 1440 px in both themes. No overflow or local blockers. Kept the release local.
+
+Gate excerpts from the web build, typecheck, lint, dashboard Playwright test and live mobile smoke check (all exited 0)
+
+```text
+✓ built in 6.83s
+> tsc --noEmit
+> eslint .
+  ✓  1 e2e/m6.spec.ts:9:1 › dashboard upload, baseline replay, verify-fix slider, and spec download (12.5s)
+
+  1 passed (16.8s)
+Mobile footer upload dialog visible: true
+```
