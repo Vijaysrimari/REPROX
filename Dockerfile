@@ -20,8 +20,9 @@ COPY packages ./packages
 COPY apps/server ./apps/server
 COPY apps/web ./apps/web
 COPY apps/demo-shop ./apps/demo-shop
+COPY apps/extension ./apps/extension
 
-RUN pnpm --filter @reprobox/web build && pnpm --filter @reprobox/server build && pnpm --filter demo-shop build
+RUN pnpm --filter @reprobox/web build && pnpm --filter @reprobox/server build && pnpm --filter demo-shop build && pnpm --filter extension package
 
 RUN mkdir -p /data && chown -R pwuser:pwuser /data /app
 
