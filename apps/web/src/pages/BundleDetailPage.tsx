@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { KeyRound } from "lucide-react";
 import { api, saveRecentBundle } from "../api.js";
 import { BundleView } from "../components/BundleView.js";
@@ -8,11 +8,28 @@ import { BundleView } from "../components/BundleView.js";
 export function BundleDetailPage() {
   const { id = "" } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const state = (location.state ?? {}) as {
     deleteTokenOnce?: string;
     shareUrl?: string;
   };
   const [dismissedBanner, setDismissedBanner] = useState(false);
+
+  useEffect(() => {
+    const match = location.hash.match(/^#token=(.+)$/);
+    if (!match || !id) return;
+    let token = match[1];
+    try {
+      token = decodeURIComponent(match[1]);
+    } catch {
+      /* Use raw token if decoding fails */
+    }
+    saveRecentBundle(id, { deleteToken: token });
+    navigate(location.pathname + location.search, {
+      replace: true,
+      state: { deleteTokenOnce: token },
+    });
+  }, [id, location.hash, location.pathname, location.search, navigate]);
 
   const query = useQuery({
     queryKey: ["bundle", id],
