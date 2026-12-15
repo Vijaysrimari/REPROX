@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
   Upload,
+  Download,
   FileBox,
   ArrowUpRight,
   X,
@@ -25,7 +26,7 @@ export function HomePage() {
   const navigate = useNavigate();
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [guide, setGuide] = useState(false);
+  const [dialogKind, setDialogKind] = useState<"upload" | "guide" | "extension">("upload");
   const home = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!("IntersectionObserver" in window)) return;
@@ -42,9 +43,15 @@ export function HomePage() {
     return () => observer.disconnect();
   }, []);
   useEffect(() => {
-    if (location.hash === "#upload" || location.hash === "#guide") {
-      setGuide(location.hash === "#guide");
-      if (location.hash === "#guide") setError(null);
+    if (["#upload", "#guide", "#extension"].includes(location.hash)) {
+      const next =
+        location.hash === "#guide"
+          ? "guide"
+          : location.hash === "#extension"
+            ? "extension"
+            : "upload";
+      setDialogKind(next);
+      if (next !== "upload") setError(null);
       modal.current?.showModal();
     } else {
       modal.current?.close();
@@ -106,7 +113,7 @@ export function HomePage() {
         e.preventDefault();
         setDragging(false);
         if (!modal.current?.open) navigate("/#upload");
-        setGuide(false);
+        setDialogKind("upload");
         handleFiles(e.dataTransfer.files);
       }}
     >
@@ -138,6 +145,15 @@ export function HomePage() {
               <Upload size={17} />
               Upload bundle
             </Link>
+            <a
+              href="/api/extension.zip"
+              download="reprobox-extension.zip"
+              className="secondary"
+              onClick={() => navigate("/#extension")}
+            >
+              <Download size={16} />
+              Download extension
+            </a>
             <Link
               to="/#sample"
               className="secondary"
@@ -202,7 +218,7 @@ export function HomePage() {
         aria-labelledby="dialog-title"
         onClose={() => {
           setError(null);
-          if (["#upload", "#guide"].includes(location.hash))
+          if (["#upload", "#guide", "#extension"].includes(location.hash))
             navigate("/", { replace: true });
         }}
       >
@@ -214,9 +230,44 @@ export function HomePage() {
           <X size={19} />
         </button>
         <h2 id="dialog-title">
-          {guide ? "How ReproBox works" : "Upload a bundle"}
+          {dialogKind === "guide"
+            ? "How ReproBox works"
+            : dialogKind === "extension"
+              ? "Install the Chrome extension"
+              : "Upload a bundle"}
         </h2>
-        {guide ? (
+        {dialogKind === "extension" ? (
+          <>
+            <ol>
+              <li>
+                <strong>Download and unzip</strong>{" "}
+                <code>reprobox-extension.zip</code>. It is pre-configured to
+                talk to this ReproBox server (<code>{window.location.origin}</code>).
+              </li>
+              <li>
+                <strong>Enable in Chrome.</strong> Open{" "}
+                <code>chrome://extensions</code>, switch on{" "}
+                <strong>Developer mode</strong>, click{" "}
+                <strong>Load unpacked</strong>, and select the extracted folder.
+              </li>
+              <li>
+                <strong>Record, Prune &amp; Verify.</strong> Open any site,
+                record the bug, then upload, prune steps, verify patched URLs,
+                and export <code>repro.spec.ts</code> right inside the popup.
+              </li>
+            </ol>
+            <div className="actions" style={{ marginTop: 18 }}>
+              <a
+                href="/api/extension.zip"
+                download="reprobox-extension.zip"
+                className="primary"
+              >
+                <Download size={16} />
+                Download reprobox-extension.zip
+              </a>
+            </div>
+          </>
+        ) : dialogKind === "guide" ? (
           <ol>
             <li>
               <strong>Record the bug.</strong> Open ReproBox in Chrome, choose

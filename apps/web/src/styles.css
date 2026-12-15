@@ -165,6 +165,9 @@ dialog h2,
 .actions {
   gap: 12px;
 }
+.actions {
+  flex-wrap: wrap;
+}
 .theme,
 .menu,
 .close,

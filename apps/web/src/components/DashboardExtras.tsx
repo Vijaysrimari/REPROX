@@ -17,8 +17,8 @@ import {
 const steps = [
   [
     MousePointerClick,
-    "Record the bug",
-    "Choose Reload and record in the Chrome extension. Repeat the failing steps, stop recording, and download your .repro file.",
+    "Install & record",
+    "Download the Chrome extension above, load it via chrome://extensions, choose Reload and record, and capture the failing steps.",
   ],
   [
     RotateCcw,
