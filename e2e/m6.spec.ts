@@ -56,9 +56,16 @@ test("dashboard upload, baseline replay, verify-fix slider, and spec download", 
     await expect(page.getByText("POST /api/coupons/apply")).toBeVisible();
     await page.getByRole("link", { name: "New replay" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
+    const upload = page.waitForResponse(
+      (response) =>
+        response.url() === address + "/api/bundles" &&
+        response.request().method() === "POST",
+    );
     await page
       .locator('input[type="file"]')
       .setInputFiles("fixtures/golden/checkout.repro");
+    const { baselineRunId } = await (await upload).json();
+    expect(baselineRunId).toMatch(/^run_/);
 
     await expect(page).toHaveURL(/\/b\/bnd_/);
     await expect(page.getByText("Save your delete token")).toBeVisible();
@@ -71,19 +78,11 @@ test("dashboard upload, baseline replay, verify-fix slider, and spec download", 
         timeout: 45000,
       });
     } catch (err) {
-      const list = (
-        await app.inject({ method: "GET", url: "/api/bundles" })
+      const runDetail = (
+        await app.inject({ method: "GET", url: `/api/runs/${baselineRunId}` })
       ).json();
-      const runDetail = list[0]?.baselineRunId
-        ? (
-            await app.inject({
-              method: "GET",
-              url: `/api/runs/${list[0].baselineRunId}`,
-            })
-          ).json()
-        : null;
       throw new Error(
-        `${String(err)}\nRun detail: ${JSON.stringify(runDetail)}`,
+        `${String(err)}\nBaseline ${baselineRunId}: ${runDetail.status} ${runDetail.verdict} ${runDetail.error ?? ""}`,
       );
     }
 

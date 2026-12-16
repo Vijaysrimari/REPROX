@@ -473,3 +473,20 @@ Cancel cleared recording: true
 ```
 
 No local blockers. Reload the unpacked extension before the next recording. Public release remains out of scope.
+
+## CI dashboard replay · 2026-12-16
+
+Run 49743743465 showed an infrastructure error on Ubuntu 26.04. The test queried the recent-bundle list without browser history and lost the run details. Read the baseline ID from the upload response instead. Probe sandboxed Chromium before E2E and handle a namespace denial with a runner-only profile for the headless shell. Keep all assertions, timeouts and server defaults in place.
+
+Clean Ubuntu 24.04 checkout, local gate excerpts
+
+```text
+> eslint .
+> tsc --noEmit
+ Test Files  14 passed (14)
+      Tests  80 passed (80)
+PROFILE_SYNTAX_OK
+  1 passed (24.2s)
+```
+
+The original dashboard test also passed locally. Verify the hosted runner and full suite on push.

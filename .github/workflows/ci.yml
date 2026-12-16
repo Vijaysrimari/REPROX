@@ -16,6 +16,27 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
+      - name: Check sandboxed Chromium for server replays
+        shell: bash
+        run: |
+          probe() {
+            node -e 'require("@playwright/test").chromium.launch({ chromiumSandbox: true }).then(browser => browser.close())'
+          }
+          if ! probe 2>"$RUNNER_TEMP/chromium-launch.log"; then
+            cat "$RUNNER_TEMP/chromium-launch.log"
+            grep -Eiq 'No usable sandbox|Failed to move to new namespace|namespace sandbox' "$RUNNER_TEMP/chromium-launch.log"
+            # Ubuntu may restrict user namespaces for binaries outside system paths.
+            # Grant only Playwright's headless shell the namespace its sandbox needs.
+            shell=$(find "$HOME/.cache/ms-playwright" -type f -name chrome-headless-shell -print -quit)
+            test -x "$shell"
+            sudo apparmor_parser -r <<PROFILE
+          abi <abi/4.0>,
+          profile reprobox-chromium "$shell" flags=(unconfined) {
+            userns,
+          }
+          PROFILE
+            probe
+          fi
       - run: pnpm e2e
       - uses: actions/upload-artifact@v4
         if: failure()
