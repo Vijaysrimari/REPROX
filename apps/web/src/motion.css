@@ -16,6 +16,9 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.dark .hero h1 em svg {
+  stroke: #fff;
+}
 @media (prefers-reduced-motion: no-preference) {
   :root {
     --settle: cubic-bezier(0.2, 0.76, 0.18, 1);
@@ -116,8 +119,7 @@
       scale 0.36s var(--settle);
   }
   .mast .primary,
-  .home .actions a,
-  .dashboard-footer .primary {
+  .home .actions a {
     transition:
       translate 0.25s var(--settle),
       filter 0.25s,
@@ -125,7 +127,6 @@
   }
   .mast .primary:active,
   .home .actions a:active,
-  .dashboard-footer .primary:active,
   .transport button:active {
     scale: 0.97;
   }
@@ -143,8 +144,7 @@
       transition-duration: 0.7s;
     }
     .mast .primary:hover,
-    .home .actions a:hover,
-    .dashboard-footer .primary:hover {
+    .home .actions a:hover {
       translate: 0 -2px;
       box-shadow: 0 6px 13px #154d3024;
     }

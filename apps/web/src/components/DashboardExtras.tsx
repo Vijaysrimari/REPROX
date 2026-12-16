@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUp,
-  ArrowUpRight,
   BookOpen,
   CircleHelp,
   History,
@@ -140,9 +139,6 @@ export function DashboardFooter({ children }: { children: ReactNode }) {
               ))}
             </nav>
           ))}
-          <Link to="/#upload" className="primary small">
-            Start a replay <ArrowUpRight size={16} />
-          </Link>
         </div>
         <div className="footer-base">
           <small>© {new Date().getFullYear()} ReproBox</small>
