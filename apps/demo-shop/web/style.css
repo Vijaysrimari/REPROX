@@ -79,3 +79,51 @@ select:focus-visible {
   outline: 3px solid #bd5919;
   outline-offset: 3px;
 }
+header,
+nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+header a,
+main a {
+  color: inherit;
+  text-underline-offset: 4px;
+}
+header > a {
+  text-decoration: none;
+}
+article {
+  margin: 0.8rem 0;
+  border-radius: 0.65rem;
+}
+.scenarios {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+}
+.scenarios article {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 1.5rem;
+}
+.scenarios h2 {
+  margin: 0.6rem 0 0;
+}
+.scenarios p {
+  white-space: pre-wrap;
+}
+.scenarios nav,
+.scenarios > article > a {
+  margin-top: auto;
+  font-weight: 600;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+form {
+  margin-bottom: 1.5rem;
+}

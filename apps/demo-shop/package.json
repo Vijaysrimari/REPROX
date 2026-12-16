@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build web --outDir ../dist --emptyOutDir",
+    "build": "vite build web --mode buggy --outDir ../dist/buggy --emptyOutDir && vite build web --mode fixed --outDir ../dist/fixed --emptyOutDir",
     "start": "pnpm build && tsx server/start.ts"
   },
   "dependencies": {

@@ -497,20 +497,28 @@ Empty, loading, and error states for every view.
 Controlled target app for tests and benchmarks. Single codebase serving three variants via VARIANT (launched together by pnpm demo):
 
 Variant	Port	Purpose
-buggy	4000	Exhibits both Bug A and Bug B
-fixed	4001	Both bugs fixed
+buggy	4000	Original implementation of bugs A through E
+fixed	4001	Patched implementation of all five workflows
 drifted	4002	Fixed, with Apply button renamed and data-testid removed (triggers LOCATOR_DRIFT)
 Design:
 
 Backend: Fastify with in-memory state, POST /__reset, and COUPON_STATE=valid|expired (proves stubs reproduce an expired-coupon bug even after the live server flips to valid).
 
-Frontend: Vite + React SPA built to static files served by the same Fastify instance (stable assets).
+Frontend: Vite compiles separate original and patched React builds from the same source. Fastify serves each build with its own static assets. The drifted variant uses the patched build with a changed coupon locator. Open /scenarios for instructions.
 
 User flow: Product list → product page → cart → checkout (coupon, address, pay). Includes a fake session token in localStorage and an Authorization header (exercises scrubber), a GraphQL POST /graphql product search (exercises operationName keys), a polling GET /api/stock?_t=<timestamp> (exercises volatile-param stripping), and request bodies with UUIDs/timestamps.
 
 Bug A (console crash): POST /api/coupons/apply returns 500 { "error": "NullDiscountCalculation" } on an expired coupon; buggy UI reads data.discount.discountCents without checking res.ok, throwing TypeError and rendering a blank checkout. Fixed UI shows "Coupon expired".
 
 Bug B (silent bug): Buggy total renders Total: $NaN after a quantity change with zero console errors—caught only via Mark as wrong domAssertion.
+
+Bug C (search): The original substring filter treats repeated spaces literally. The patch trims and collapses whitespace on both sides of the comparison.
+
+Bug D (shipping): The original rate lookup converts a ZIP code to a number, dropping the leading zero. The patch preserves all five characters to match the local 02 prefix.
+
+Bug E (order history): The original sort compares formatted MM/DD/YYYY strings. The patch compares timestamps so orders crossing a year boundary appear in chronological order.
+
+The original coupon component dereferences a missing discount during render. The patched component checks the response shape before using it. The original cart parses a formatted currency label when quantity changes. The patch calculates with integer cents. Both builds use the same API data and replay oracles.
 
 Locator-tier coverage: Mix of controls with data-testid, role+name only, text only, an unstable auto-generated ID, and utility-class-only buttons.
 

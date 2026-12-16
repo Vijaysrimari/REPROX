@@ -490,3 +490,20 @@ PROFILE_SYNTAX_OK
 ```
 
 The original dashboard test also passed locally. Verify the hosted runner and full suite on push.
+
+## Demo shop workflows · 2026-12-16
+
+Built separate original and patched shop bundles. Coupon errors now reach the React renderer and quantity changes recalculate the line total. Added whitespace-sensitive search, ZIP-based shipping and cross-year order sorting, with scenario links at /scenarios. Saved demo orders are scoped to one tab. The API data remains local and seeded. The two original recordings and three new extension-recorded workflows all reproduced three times and verified against the patched build. The Bug Lab suite shares its recording helper with the shop tests.
+
+Local Ubuntu gate excerpts
+
+```text
+> tsc --noEmit
+> eslint .
+ Test Files  14 passed (14)
+      Tests  80 passed (80)
+Running 27 tests using 3 workers
+  27 passed (1.8m)
+```
+
+The Windows builds served the original on 4000, the patch on 4001 and the changed locator on 4002. No blockers. No public deployment or payment processing.

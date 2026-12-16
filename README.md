@@ -42,6 +42,20 @@ During recording, drag the six-dot handle to move the toolbar, or focus it and p
 
 Run `pnpm bench --local` to measure the four self-hosted scenarios. The command prints the results and preserves the full published benchmark report.
 
+## Five shop scenarios
+
+Run `pnpm demo` and visit [Shop scenarios](http://127.0.0.1:4000/scenarios). Each workflow links to both builds. Start on port 4000, choose **Reload and record**, then perform the action below. For a silent error, use **Mark as wrong** on the specified result. Stop, download the recording, and verify against `http://127.0.0.1:4001`.
+
+| Workflow | Action | Original build | Patched build |
+| --- | --- | --- | --- |
+| Checkout | Apply `EXPIRED` | The missing discount crashes checkout | Checkout stays open and displays “Coupon expired” |
+| Cart | Change notebook quantity to 2 | Mark the $NaN total | $36.00 |
+| Search | Enter Field and notebook separated by two spaces | Mark “0 products” | One matching notebook |
+| Shipping | Estimate delivery to ZIP `02139` | Mark the $8.00 quote | $4.50 |
+| Orders | Choose **Newest first** in a fresh tab | Mark the first order heading (#102) | #103 comes first |
+
+The shop uses a seeded catalog, coupon expiry dates and order history. Try `SAVE2` for a valid discount. Demo orders stay in the current tab’s session storage, and no payment is processed. Use a fresh tab for the seeded order comparison. The separate Bug Lab fixtures remain available to the extension tests.
+
 ## Architecture
 
 ```mermaid
