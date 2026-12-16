@@ -24,6 +24,9 @@ Commands: `pnpm dev | build | test | e2e | lint | typecheck | demo | bench`
     scope reduction order in `docs/SPEC.md` Part 14 instead of rabbit-holing.
 13. Ask the human only for the human-only steps in `docs/SPEC.md` Part 1.
 14. End each milestone report with: what was built, the exact gate output, and what is not done.
+15. GitHub account per agent (verify `gh auth status` and commit author before every commit or push):
+    - **Antigravity IDE**: commit and push via `Vijaysrimari` (`vijaysrimaris@gmail.com`); switch with `gh auth switch --user Vijaysrimari` if needed and use `user.name=Vijaysrimari` / `user.email=vijaysrimaris@gmail.com`.
+    - **Codex agent**: commit and push via `sriram-dev-687`; switch with `gh auth switch --user sriram-dev-687` if needed and set `user.name=sriram-dev-687` (with the matching `sriram-dev-687` GitHub email) instead of committing as `Vijaysrimari`.
 
 Definition of done for any feature: code + tests + a line in `README.md` or `docs/SPEC.md` if
 behavior changed + gate output pasted in `PROGRESS.md`.
