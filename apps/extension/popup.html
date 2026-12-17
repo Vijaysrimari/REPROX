@@ -96,6 +96,51 @@
           <code id="management-token"></code>
           <button id="copy-token">Copy token</button>
         </div>
+        <section id="server-panel" hidden>
+          <div id="run-card" class="run-card">
+            <div class="run-head">
+              <strong id="run-kind">Baseline</strong>
+              <span id="run-badge" class="badge" data-tone="neutral">Queued</span>
+            </div>
+            <p id="run-note"></p>
+          </div>
+          <div class="server-actions">
+            <button id="prune-btn" type="button">Prune steps</button>
+            <button id="export-spec" type="button">repro.spec.ts (.zip)</button>
+            <button id="open-dashboard" type="button" class="wide">
+              Open full dashboard
+            </button>
+          </div>
+          <div id="verify-box" class="verify-box">
+            <label for="verify-url">Verify a patched build</label>
+            <input
+              id="verify-url"
+              type="url"
+              placeholder="https://staging.example.com"
+            />
+            <div class="verify-row">
+              <div class="mode-toggle" role="group" aria-label="Verify mode">
+                <button
+                  type="button"
+                  id="mode-stubbed"
+                  aria-pressed="true"
+                >
+                  Stubbed
+                </button>
+                <button
+                  type="button"
+                  id="mode-live"
+                  aria-pressed="false"
+                >
+                  Live
+                </button>
+              </div>
+              <button id="verify-run" type="button" class="primary">
+                Verify Fix
+              </button>
+            </div>
+          </div>
+        </section>
       </section>
       <button id="start" class="primary" hidden>
         <svg viewBox="0 0 24 24">
