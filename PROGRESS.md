@@ -545,3 +545,31 @@ report sections: [
 ```
 
 No local blockers. Vite still warns about web chunks above 500 kB. Next steps in docs/DEVTOOLS.md cover credential rotation, permission and privacy review, icons, staging and a limited Chrome Web Store pilot. No public submission or deployment.
+
+## Dashboard Gemini diagnostics · 2026-12-18
+
+Verified the configured gemini-3.5-flash-lite model supports generateContent and validates the local shop evidence. The old generic message discarded the reason for failure. The original error remains unknown. Kept the working model, added bounded retries for temporary server errors and separate guidance for model availability, access, quota, timeout, invalid replies, dashboard limits and upload ownership. The dashboard accepts a replacement management token without requiring a reload. Server logs retain a reason code without raw provider errors. Added offline provider tests and browser coverage for correcting a rejected token.
+
+Local Ubuntu gate excerpts
+
+```text
+> eslint .
+> tsc --noEmit
+ Test Files  15 passed (15)
+      Tests  86 passed (86)
+apps/server build: Done
+Running 28 tests using 3 workers
+  28 passed (1.8m)
+```
+
+Isolated Windows dashboard check with the pruned local shop recording
+
+```text
+Replay REPRODUCED · 3/3 matching runs
+AI status 200 ok
+Report verified 5 AI sections
+New dashboard messages served: True
+Old generic error absent: True
+```
+
+The original local dashboard was restarted after its queue drained. No public deployment. Reload open tabs to pick up the revised messages.

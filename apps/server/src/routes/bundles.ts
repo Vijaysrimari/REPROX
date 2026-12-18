@@ -632,7 +632,7 @@ export async function registerBundleRoutes(
       }
 
       if (!isGeminiEnabled()) {
-        return { available: false, cached: false, summary: null };
+        return { available: false, cached: false, summary: null, reason: "disabled" };
       }
 
       const bundle = await readBundleFile(row.path);
@@ -641,12 +641,14 @@ export async function registerBundleRoutes(
             where: eq(runs.id, row.baselineRunId),
           })
         : undefined;
-      const summary = await generateBundleSummary(bundle, baselineRow?.verdict);
+      const result = await generateBundleSummary(bundle, baselineRow?.verdict);
 
-      if (summary) {
-        await writeFile(cachePath, JSON.stringify(summary), "utf8");
+      if (result.summary) {
+        await writeFile(cachePath, JSON.stringify(result.summary), "utf8");
+      } else {
+        req.log.warn({ reason: result.reason }, "Gemini analysis unavailable");
       }
-      return { available: true, cached: false, summary };
+      return { available: true, cached: false, ...result };
     },
   );
 }

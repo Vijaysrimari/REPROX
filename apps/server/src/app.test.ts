@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { ReproBundle } from "@reprobox/shared";
 import { buildApp, MAX_BODY_BYTES, parseJsonBounded } from "./app.js";
 
@@ -25,6 +25,8 @@ const tempDirs: string[] = [];
 const appsToClose: Array<() => Promise<void>> = [];
 
 afterEach(async () => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   while (appsToClose.length) {
     await appsToClose.pop()!();
   }
@@ -53,6 +55,79 @@ async function setupTestApp(opts?: {
 }
 
 describe("server security, fuzzing, and lifecycle", () => {
+  test("distinguishes provider errors, retries transient failures, and caches only validated answers", async () => {
+    const { app } = await setupTestApp();
+    const upload = await app.inject({
+      method: "POST",
+      url: "/api/bundles",
+      payload: checkoutBundle,
+    });
+    const { id, deleteToken } = upload.json();
+    const request = () =>
+      app.inject({
+        method: "POST",
+        url: `/api/bundles/${id}/summary`,
+        headers: { "x-delete-token": deleteToken },
+      });
+    const provider = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", provider);
+    vi.stubEnv("GEMINI_API_KEY", "local-test-credential");
+    vi.stubEnv("GEMINI_MODEL", "");
+    for (const [status, reason] of [
+      [429, "quota"],
+      [404, "model"],
+      [403, "access"],
+      [400, "request"],
+    ] as const) {
+      provider.mockResolvedValueOnce(
+        Response.json(
+          { error: { message: "private-provider-detail" } },
+          { status },
+        ),
+      );
+      const res = await request();
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toMatchObject({
+        cached: false,
+        summary: null,
+        reason,
+      });
+      expect(res.body).not.toContain("private-provider-detail");
+      expect(res.body).not.toContain("local-test-credential");
+    }
+    provider.mockRejectedValueOnce(new DOMException("timeout", "TimeoutError"));
+    expect((await request()).json().reason).toBe("timeout");
+    provider.mockResolvedValueOnce(
+      Response.json({ candidates: [{ content: { parts: [{ text: "{}" }] } }] }),
+    );
+    expect((await request()).json().reason).toBe("invalid");
+    const answer = {
+      rootCauseHypothesis: "Missing value",
+      evidence: ["HTTP 500"],
+      suggestedChecks: ["Inspect JSON"],
+      fixStrategy: "Check status",
+      verification: ["Try both coupons"],
+    };
+    provider
+      .mockResolvedValueOnce(Response.json({ error: {} }, { status: 503 }))
+      .mockResolvedValueOnce(
+        Response.json({
+          candidates: [
+            { content: { parts: [{ text: JSON.stringify(answer) }] } },
+          ],
+        }),
+      );
+    expect((await request()).json()).toMatchObject({
+      cached: false,
+      summary: answer,
+    });
+    expect((await request()).json()).toMatchObject({
+      cached: true,
+      summary: answer,
+    });
+    expect(provider).toHaveBeenCalledTimes(8);
+  });
+
   test("healthz responds and depth parser rejects deeply nested JSON", async () => {
     expect(() => parseJsonBounded('{"a":'.repeat(80) + "1" + "}".repeat(80))).toThrow(
       /depth/i,

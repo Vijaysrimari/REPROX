@@ -87,7 +87,8 @@ export function BundleView({
   });
 
   const summaryMutation = useMutation({
-    mutationFn: () => api.generateSummary(detail.id),
+    mutationFn: (token: string) => api.generateSummary(detail.id, token),
+    retry: false,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["bundle", detail.id] });
     },
@@ -147,7 +148,7 @@ export function BundleView({
   const isLocalTarget = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])/i.test(
     targetUrl,
   );
-  const summary = summaryMutation.data?.summary ?? detail.summary;
+  const summary = summaryMutation.data ?? detail.summary;
 
   return (
     <div className="space-y-6">
@@ -345,8 +346,9 @@ export function BundleView({
         summary={summary}
         canAnalyze={detail.geminiEnabled && !readOnly}
         pending={summaryMutation.isPending}
-        failed={summaryMutation.isError || (summaryMutation.isSuccess && !summary)}
-        analyze={() => summaryMutation.mutate()}
+        error={summaryMutation.error}
+        storedToken={storedTokens.deleteToken}
+        analyze={(token) => summaryMutation.mutate(token)}
         inspect={(index) => {
           setTab("timeline");
           setActiveStepIdx(index);

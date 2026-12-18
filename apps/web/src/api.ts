@@ -151,6 +151,86 @@ function managementHeaders(id: string): Record<string, string> {
   return { "x-delete-token": token };
 }
 
+export class AnalysisError extends Error {
+  constructor(
+    message: string,
+    readonly needsToken = false,
+  ) {
+    super(message);
+  }
+}
+
+const analysisIssues = new Map([
+  [
+    "quota",
+    "Gemini reached its quota or rate limit. Check usage in Google AI Studio before retrying.",
+  ],
+  [
+    "model",
+    "Gemini could not find the configured model. Check GEMINI_MODEL on the server and restart it.",
+  ],
+  [
+    "access",
+    "Google rejected the server credential or project permissions. Check GEMINI_API_KEY and Gemini API access.",
+  ],
+  [
+    "request",
+    "Gemini rejected the request format. Check whether the configured model supports structured output.",
+  ],
+  [
+    "timeout",
+    "Gemini took longer than the 10-second limit. Try again in a moment.",
+  ],
+  ["invalid", "Gemini returned an incomplete or invalid report. Try again."],
+  [
+    "blocked",
+    "Gemini declined this request. Review the evidence before trying another recording.",
+  ],
+  ["unavailable", "Gemini is temporarily unavailable. Try again later."],
+  [
+    "connection",
+    "The dashboard server could not reach Gemini. Check its network connection and retry.",
+  ],
+  [
+    "disabled",
+    "AI is disabled on this server. Configure GEMINI_API_KEY and restart the dashboard.",
+  ],
+]);
+
+async function generateSummary(id: string, token: string) {
+  const res = await fetch(`/api/bundles/${id}/summary`, {
+    method: "POST",
+    headers: { "x-delete-token": token },
+  });
+  if (res.status === 403)
+    throw new AnalysisError(
+      "The management token was rejected. Enter the token from this recording’s upload receipt.",
+      true,
+    );
+  if (res.status === 429)
+    throw new AnalysisError(
+      "The dashboard request limit was reached. Wait before retrying.",
+    );
+  if (res.status === 404)
+    throw new AnalysisError(
+      "This recording is missing or expired. Upload the .repro file again.",
+    );
+  if (!res.ok)
+    throw new AnalysisError(
+      `Dashboard request failed (HTTP ${res.status}). Try again later.`,
+    );
+  const result = (await res.json()) as {
+    summary: AiSummaryData | null;
+    reason?: string;
+  };
+  if (!result.summary)
+    throw new AnalysisError(
+      analysisIssues.get(result.reason ?? "") ??
+        "The dashboard returned no analysis. Retry or check the server logs.",
+    );
+  return result.summary;
+}
+
 export const api = {
   listBundles: (ids: string[]) => jsonFetch<BundleSummaryRow[]>("/api/bundles", {headers: {"x-reprobox-recent": ids.join(",")}}),
   getBundle: (id: string) => jsonFetch<BundleDetailResponse>(`/api/bundles/${id}`),
@@ -191,9 +271,5 @@ export const api = {
         ? `/api/share/${shareToken}/spec/preview`
         : `/api/bundles/${id}/spec/preview`,
     ),
-  generateSummary: (id: string) =>
-    jsonFetch<{ available: boolean; cached: boolean; summary: AiSummaryData | null }>(
-      `/api/bundles/${id}/summary`,
-      { method: "POST", headers: managementHeaders(id) },
-    ),
+  generateSummary,
 };

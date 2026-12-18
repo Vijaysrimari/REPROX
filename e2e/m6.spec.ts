@@ -56,6 +56,14 @@ test("dashboard upload, baseline replay, verify-fix slider, and spec download", 
     await expect(page.getByText("POST /api/coupons/apply")).toBeVisible();
     await page.getByRole("link", { name: "New replay" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
+    // Exercise the owner UI without configuring a real Gemini credential in CI.
+    await page.route("**/api/bundles/bnd_*", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        json: { ...(await response.json()), geminiEnabled: true },
+      });
+    });
     const upload = page.waitForResponse(
       (response) =>
         response.url() === address + "/api/bundles" &&
@@ -100,6 +108,33 @@ test("dashboard upload, baseline replay, verify-fix slider, and spec download", 
     expect(reportText).toContain("Step 8");
     expect(reportText).not.toContain("fixture-session-only-reprobox");
 
+    const analyze = report.getByRole("button", { name: "Explain with AI" });
+    let attempts = 0;
+    await page.route("**/api/bundles/*/summary", async (route) => {
+      attempts++;
+      if (attempts === 1)
+        return route.fulfill({ json: { summary: null, reason: "quota" } });
+      if (attempts === 2) return route.fulfill({ status: 403, json: {} });
+      expect(route.request().headers()["x-delete-token"]).toBe("a".repeat(32));
+      return route.fulfill({ json: { summary: null, reason: "timeout" } });
+    });
+    await analyze.click();
+    await expect(report.getByRole("alert")).toContainText(
+      "Gemini reached its quota",
+    );
+    await analyze.click();
+    await expect(report.getByRole("alert")).toContainText(
+      "management token was rejected",
+    );
+    const token = report.getByLabel("Management token");
+    await token.fill("wrong-format");
+    await expect(analyze).toBeDisabled();
+    await token.fill("a".repeat(32));
+    await analyze.click();
+    await expect(report.getByRole("alert")).toContainText("10-second limit");
+    await expect(report).toContainText("3/3 matching runs");
+    expect(attempts).toBe(3);
+
     // Check Timeline, Network, Console, Spec, History tabs.
     await page.getByRole("tab", { name: "Network" }).click();
     await expect(
@@ -109,7 +144,7 @@ test("dashboard upload, baseline replay, verify-fix slider, and spec download", 
     await page.getByRole("tab", { name: "Console" }).click();
     await expect(page.getByText("Normalized Failure Signature")).toBeVisible();
     await expect(
-      page.locator("pre").filter({ hasText: "discountCents" }).first(),
+      page.locator("h3 + pre").filter({ hasText: "discountCents" }).first(),
     ).toBeVisible();
 
     await page.getByRole("tab", { name: "Spec" }).click();

@@ -6,7 +6,11 @@ import {
   type AiSummary,
 } from "@reprobox/shared";
 import { Copy, Download, Sparkles, ArrowDownRight } from "lucide-react";
-import type { BundleDetailResponse, RunDetailResponse } from "../api.js";
+import {
+  AnalysisError,
+  type BundleDetailResponse,
+  type RunDetailResponse,
+} from "../api.js";
 import "./report.css";
 
 interface Props {
@@ -15,8 +19,9 @@ interface Props {
   summary?: AiSummary | null;
   canAnalyze: boolean;
   pending: boolean;
-  failed: boolean;
-  analyze: () => void;
+  error: Error | null;
+  storedToken?: string;
+  analyze: (token: string) => void;
   inspect: (index: number) => void;
 }
 
@@ -36,7 +41,8 @@ export function DeveloperReport({
   summary,
   canAnalyze,
   pending,
-  failed,
+  error,
+  storedToken,
   analyze,
   inspect,
 }: Props) {
@@ -45,6 +51,15 @@ export function DeveloperReport({
     [detail.bundle, replay],
   );
   const [feedback, setFeedback] = useState("");
+  const [manualToken, setManualToken] = useState("");
+  const tokenFormat = /^[\w-]{32}$/;
+  const needToken =
+    !storedToken ||
+    !tokenFormat.test(storedToken) ||
+    (error instanceof AnalysisError && error.needsToken) ||
+    !!manualToken;
+  const token = (needToken ? manualToken : storedToken).trim();
+  const validToken = tokenFormat.test(token);
   // A truncated label can end in half an emoji. Keep the download URL encodable.
   const text = (
     report.text + (summary ? "\n\n" + formatAnalysis(summary) : "")
@@ -142,21 +157,43 @@ export function DeveloperReport({
                 Gemini receives this diagnostic summary. Its answer is saved
                 with the bundle and visible to anyone with the share link.
               </p>
+              {needToken && (
+                <label className="report-token">
+                  Management token
+                  <input
+                    type="password"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={manualToken}
+                    onChange={(event) => setManualToken(event.target.value)}
+                    disabled={pending}
+                    aria-describedby="report-token-help"
+                  />
+                  <span id="report-token-help">
+                    Use the 32-character token from the upload receipt. The
+                    Gemini key belongs on the server. If you lost the token,
+                    upload the .repro file again.
+                  </span>
+                </label>
+              )}
               <button
                 disabled={
                   pending ||
+                  !validToken ||
                   !replay ||
                   ["queued", "running"].includes(replay.status)
                 }
-                onClick={analyze}
+                onClick={() => analyze(token)}
               >
                 <Sparkles size={15} />
                 {pending ? "Analyzing…" : "Explain with AI"}
               </button>
-              {failed && (
+              {error && (
                 <p role="alert">
-                  Analysis unavailable. Check the management token, model, key
-                  and quota, then retry. The local report is still available.
+                  {error instanceof AnalysisError
+                    ? error.message
+                    : "Couldn’t reach the dashboard. Check your connection and retry."}{" "}
+                  The local report is still available.
                 </p>
               )}
             </>

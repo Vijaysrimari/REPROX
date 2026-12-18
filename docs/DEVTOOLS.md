@@ -43,6 +43,12 @@ Run `pnpm demo` and `pnpm dashboard` in separate terminals. Restart the dashboar
 4. Check the coupon handler in Sources. Pause on exceptions, inspect the response shape before reading `discountCents`, and compare a valid coupon. A 500 alone cannot identify the faulty line. Verify that the client handles an absent discount and the server returns the intended expiry response.
 5. Use **Verify Fix** against `http://127.0.0.1:4001`. Check the recorded responses in stubbed mode and use Live for server changes. Confirm checkout stays open, displays “Coupon expired” and still accepts `SAVE2`.
 
+### Troubleshooting dashboard analysis
+
+Open the same dashboard origin and browser profile used to upload the recording. If the management token is missing or rejected, paste the 32-character token from the upload receipt in the password field. If you lost it, upload the saved file again. Keep Gemini keys out of this field.
+
+The dashboard distinguishes its own rate limit from a Gemini quota error. For a model error, check the server's `GEMINI_MODEL` and whether the key can call that model. For an access error, check the server's `GEMINI_API_KEY` and project permissions. Restart the dashboard after changing its environment. For a timeout or invalid answer, retry after a short wait. The server automatically retries a Gemini HTTP 500, 502 or 503 once within the ten-second limit. Only validated answers are cached.
+
 ## Data boundaries
 
 The panel keeps the personal key in its password field for the open session. It sends it in a request header directly to Google on explicit analysis. ReproBox does not save it in extension storage or send it to the dashboard. **Clear** removes the loaded evidence and key. Changing the loaded source cancels the current analysis. A browser-side key remains accessible to the person operating that browser. Never distribute a developer-owned key in an extension.
