@@ -8,6 +8,8 @@ export default defineConfig({
       input: {
         popup: resolve("popup.html"),
         options: resolve("options.html"),
+        devtools: resolve("devtools.html"),
+        panel: resolve("panel.html"),
         background: resolve("src/background.ts"),
       },
       output: { entryFileNames: "[name].js" },

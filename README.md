@@ -30,6 +30,12 @@ HOST=127.0.0.1 ALLOW_PRIVATE_TARGETS=true DATA_DIR=./data pnpm --filter @reprobo
 
 On the dashboard, choose **Play demo** to inspect the checkout recording without uploading anything. The timeline uses screenshots captured from the local demo shop. Network and Console show data from the golden recording. Choose **Download sample** and then **Upload bundle** to run it against the local demo shop. The browser remembers your recent uploads, management tokens and color theme in local storage.
 
+## Developer reports and DevTools
+
+Open an uploaded bundle to inspect the failing step, replay results and suggested checks. Copy or download the report for an issue. For a local dashboard that reads the root `.env`, run `pnpm dashboard` after building. It binds to 127.0.0.1 and defaults to port 8790 unless `PORT` is set. The dashboard uses its own optional `GEMINI_API_KEY`.
+
+In Chrome DevTools, choose **ReproBox** to inspect the last recording from this tab, open a saved file or review failed network requests. Local reports work without Gemini. For AI, preview the evidence and provide your own temporary API key. See the [test guide and extension deployment plan](docs/DEVTOOLS.md).
+
 ---
 
 Below recent bundles, **How it works** walks through recording, replay and verification. The dashboard footer links to the recording guide, common questions and replay tools.
@@ -190,7 +196,7 @@ Production environment variables (`.env.example`):
 | `MAX_CONCURRENCY` | `1` | Parallel browser replay jobs (`1` or `2`) |
 | `ALLOW_PRIVATE_TARGETS` | `false` | Must remain `false` in production; enable only for trusted local testing |
 | `GEMINI_API_KEY` | unset | Optional Gemini API key enabling "Explain with AI" |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model ID used when `GEMINI_API_KEY` is set |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model ID used when `GEMINI_API_KEY` is set |
 
 `render.yaml` is included for deploying both `reprobox-server` (with persistent disk at `/data`) and a public `reprobox-demo-shop` instance.
 

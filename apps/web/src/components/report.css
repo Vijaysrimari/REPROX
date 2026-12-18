@@ -1,0 +1,94 @@
+.report {
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  border-radius: 12px;
+  padding: clamp(16px, 3vw, 28px);
+  font-size: 14px;
+  line-height: 1.65;
+  box-shadow: var(--lift);
+  overflow-wrap: anywhere;
+}
+.report-top,
+.report-top > div,
+.report button,
+.report a,
+.report h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.report-top {
+  justify-content: space-between;
+}
+.report h2 {
+  font:
+    600 26px "Archivo Variable",
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+.report a,
+.report button {
+  border-radius: 7px;
+  padding: 6px 11px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  font-size: 13px;
+  font-weight: 550;
+}
+.report a:hover,
+.report button:enabled:hover {
+  background: var(--tint);
+  border-color: var(--green);
+}
+.report-meta,
+.report summary,
+.report h3 {
+  color: var(--green);
+  font-weight: 600;
+}
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+  gap: 12px 32px;
+  margin: 14px 0;
+}
+.report h3 {
+  margin: 10px 0 5px;
+}
+.report ul {
+  padding-left: 18px;
+  list-style: disc;
+}
+.report li {
+  margin: 5px 0;
+}
+.report-next {
+  background: var(--wash);
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+.report-ai {
+  border-top: 1px solid var(--rule);
+  padding-top: 15px;
+  margin-top: 18px;
+}
+.report summary {
+  cursor: pointer;
+}
+.report-ai pre {
+  padding: 12px;
+  max-height: 210px;
+  overflow: auto;
+  font-size: 12px;
+  background: var(--wash);
+}
+.report-ai details + p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.report-grid button,
+.report-ai button {
+  margin-top: 14px;
+  color: var(--green);
+}

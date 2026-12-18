@@ -6,6 +6,11 @@ import fixture from "../../../fixtures/secrets.json" with { type: "json" };
 import { createScrubber, audit, isCard } from "./scrub.js";
 
 describe("local scrubber", () => {
+  test("masks Gemini credentials in strings and rejects raw uploads", () => {
+    const key = "AQ." + "testOnly_x".repeat(5);
+    expect(audit(key)).toContain("provider key");
+    expect(createScrubber().scrub("error " + key)).not.toContain(key);
+  });
   test("masks nested sensitive values and email addresses used as map keys", () => {
     const original = {tokens: ["nested-demo-value", {value:"second-demo-value"}], "fixture@demo.invalid": "ok"};
     const output = JSON.stringify(createScrubber().scrub(original));

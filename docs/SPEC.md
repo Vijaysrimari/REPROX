@@ -458,7 +458,9 @@ Data safety: Never eval bundles; validate depth and size before parsing.
 
 Access & limits: No user accounts in v1—access via unguessable ID + 128-bit shareToken; show deleteToken once. Rate limits: 30 uploads and 20 runs per hour per IP. CORS allows dashboard origin and chrome-extension://*. Never log bundle bodies (log IDs, sizes, statuses only).
 
-Optional AI summary (gemini.ts): Uses @google/genai, model from GEMINI_MODEL, temperature: 0, JSON schema { rootCauseHypothesis, evidence[], suggestedChecks[] }. Send only scrubbed signature/stack, failed requests, action names, and network diff. 10 s hard timeout; return null on failure and hide the UI panel. Label output as an AI-generated hypothesis grounded in captured evidence.
+Optional AI summary (gemini.ts) uses @google/genai, GEMINI_MODEL, temperature 0 and a 10 s timeout. Validate the result against { rootCauseHypothesis, evidence[], suggestedChecks[], fixStrategy, verification[] }. Return null on failure and keep the local report available. Label AI output as a hypothesis. Require the management token to generate and cache an answer with a bundle. Warn that readers of the bundle can see it.
+
+The Chrome DevTools panel accepts a recording from the inspected tab, a saved bundle or a snapshot of up to 20 network failures. AI requires an explicit click and a personal key held only in the open panel. Show the evidence before sending it to Google. Both clients limit evidence to diagnostic metadata such as action types, normalized route shapes, HTTP statuses, error classifications and input shape clues. Exclude raw input, page content, stacks, headers, bodies and full URLs. See [DevTools and release checks](DEVTOOLS.md).
 
 10. Dashboard (apps/web)
 Stack: React 18, Vite, Tailwind, React Router, TanStack Query, shiki (locally bundled syntax highlighting), zero runtime CDN dependencies. Light/dark themes, keyboard accessible, responsive to tablet width.
@@ -489,7 +491,7 @@ Downloads: .repro, repro.spec.ts zip, Playwright trace zip.
 
 Status copy: Plain-language explanation and next action for every status (never display green unless VERIFIED_FIXED).
 
-AI panel: "Explain with AI" button (hidden when GEMINI_API_KEY is unset).
+Developer report shows observations, replay status, investigation steps and verification guidance. Include copy, download and a link to the associated timeline step when available. Hide the "Explain with AI" action when GEMINI_API_KEY is unset or the view is read-only.
 
 Empty, loading, and error states for every view.
 

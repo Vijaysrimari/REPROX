@@ -86,12 +86,31 @@ test("dashboard upload, baseline replay, verify-fix slider, and spec download", 
       );
     }
 
+    const report = page.getByRole("region", { name: "Developer report" });
+    await expect(report).toContainText("3/3 matching runs");
+    await expect(report).toContainText("discountCents");
+    await expect(report).toContainText("POST /api/coupons/apply → 500");
+    await report.getByRole("button", { name: "Inspect step 8" }).click();
+    const reportDownload = page.waitForEvent("download");
+    await report.getByRole("link", { name: "Download report" }).click();
+    const reportText = await readFile(
+      await (await reportDownload).path(),
+      "utf8",
+    );
+    expect(reportText).toContain("Step 8");
+    expect(reportText).not.toContain("fixture-session-only-reprobox");
+
     // Check Timeline, Network, Console, Spec, History tabs.
     await page.getByRole("tab", { name: "Network" }).click();
-    await expect(page.getByText("POST /api/coupons/apply")).toBeVisible();
+    await expect(
+      page.getByText(/^POST \/api\/coupons\/apply#[a-f0-9]+$/),
+    ).toBeVisible();
 
     await page.getByRole("tab", { name: "Console" }).click();
-    await expect(page.getByText("discountCents").first()).toBeVisible();
+    await expect(page.getByText("Normalized Failure Signature")).toBeVisible();
+    await expect(
+      page.locator("pre").filter({ hasText: "discountCents" }).first(),
+    ).toBeVisible();
 
     await page.getByRole("tab", { name: "Spec" }).click();
     await expect(

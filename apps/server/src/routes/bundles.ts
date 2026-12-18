@@ -6,7 +6,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { strToU8, zipSync } from "fflate";
 import { z } from "zod";
 import { generateSpecFiles, type RunResult } from "@reprobox/replay";
-import { audit, migrate, type Status } from "@reprobox/shared";
+import { AiSummary, audit, migrate, type Status } from "@reprobox/shared";
 import type { AppDatabase } from "../db/index.js";
 import { bundles, runs, shareLinks } from "../db/schema.js";
 import { generateBundleSummary, isGeminiEnabled } from "../gemini.js";
@@ -239,9 +239,9 @@ export async function registerBundleRoutes(
 
     let cachedSummary: unknown = null;
     try {
-      cachedSummary = JSON.parse(
+      cachedSummary = AiSummary.parse(JSON.parse(
         await readFile(summaryFilePath(deps.dataDir, row.id), "utf8"),
-      );
+      ));
     } catch {
       cachedSummary = null;
     }
@@ -611,6 +611,7 @@ export async function registerBundleRoutes(
   typed.post(
     "/api/bundles/:id/summary",
     {
+      config: { rateLimit: deps.runRateLimit },
       schema: {
         params: z.object({ id: z.string() }),
       },
@@ -624,7 +625,7 @@ export async function registerBundleRoutes(
       }
       const cachePath = summaryFilePath(deps.dataDir, row.id);
       try {
-        const cached = JSON.parse(await readFile(cachePath, "utf8"));
+        const cached = AiSummary.parse(JSON.parse(await readFile(cachePath, "utf8")));
         return { available: true, cached: true, summary: cached };
       } catch {
         /* Cache miss */
@@ -640,12 +641,7 @@ export async function registerBundleRoutes(
             where: eq(runs.id, row.baselineRunId),
           })
         : undefined;
-      const summary = await generateBundleSummary(bundle, {
-        verdict: baselineRow?.verdict ?? null,
-        warnings: baselineRow?.warningsJson
-          ? (JSON.parse(baselineRow.warningsJson) as string[])
-          : [],
-      });
+      const summary = await generateBundleSummary(bundle, baselineRow?.verdict);
 
       if (summary) {
         await writeFile(cachePath, JSON.stringify(summary), "utf8");

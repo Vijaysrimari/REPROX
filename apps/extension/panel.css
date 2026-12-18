@@ -1,0 +1,114 @@
+.tools-panel header {
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.tools-panel .brand {
+  color: var(--ink);
+}
+.tools-panel main {
+  max-width: 1220px;
+  margin: auto;
+  padding: clamp(10px, 2vw, 26px);
+}
+.tools-panel section {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-width: 0;
+  box-shadow: 0 3px 14px #171d1608;
+}
+.tools-panel h1 {
+  font-size: 26px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(345px, 100%), 1fr));
+  gap: 15px;
+  margin-top: 15px;
+  align-items: start;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.row input {
+  flex: 1;
+  min-width: 140px;
+  width: auto;
+  margin: 0;
+}
+.tools-panel h2 {
+  font:
+    600 21px Archivo,
+    sans-serif;
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+.tools-panel h3,
+.tools-panel summary,
+.tools-panel label {
+  display: block;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 600;
+  margin: 16px 0 6px;
+}
+.tools-panel p {
+  font-size: 13px;
+  margin: 6px 0 12px;
+}
+.tools-panel button,
+.tools-panel select,
+.tools-panel input {
+  padding: 0 12px;
+  height: 36px;
+  font-size: 13px;
+}
+.tools-panel select {
+  background: var(--paper);
+  color: var(--ink);
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.tools-panel summary {
+  cursor: pointer;
+  display: list-item;
+}
+.tools-panel pre {
+  font:
+    12px/1.7 ui-monospace,
+    monospace;
+  background: var(--wash);
+  padding: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 420px;
+  overflow: auto;
+  border-radius: 8px;
+}
+.tools-panel button:disabled {
+  cursor: default;
+}
+.tools-panel #notice,
+.tools-panel #status {
+  margin: 10px 0 0;
+  color: var(--green);
+}
+.tools-panel [data-error="true"] {
+  color: var(--error) !important;
+}
+#answer p {
+  color: var(--ink);
+}
+.tools-panel ul {
+  padding-left: 18px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.tools-panel li {
+  margin-top: 6px;
+}

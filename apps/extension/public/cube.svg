@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    svg { color: #1d6d44; --cube: white }
+    @media (prefers-color-scheme: dark) {
+      svg { color: #88d9ab; --cube: #20221f }
+    }
+  </style>
+  <g transform="rotate(-5 16 16)">
+    <rect x="1" y="1" width="30" height="30" rx="8" fill="currentColor"/>
+    <path d="M16 5.5 25.5 11v10L16 26.5 6.5 21V11Z M6.5 11 16 16.5 25.5 11 M16 16.5v10"
+          fill="none" stroke="var(--cube)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</svg>

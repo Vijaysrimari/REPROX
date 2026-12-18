@@ -25,11 +25,7 @@ export interface RunListRow {
   error: string | null;
 }
 
-export interface AiSummaryData {
-  rootCauseHypothesis: string;
-  evidence: string[];
-  suggestedChecks: string[];
-}
+export type AiSummaryData = import("@reprobox/shared").AiSummary;
 
 export interface BundleDetailResponse extends BundleSummaryRow {
   geminiEnabled: boolean;

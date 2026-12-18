@@ -1,3 +1,4 @@
+import { DeveloperReport } from "./DeveloperReport.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
@@ -9,7 +10,6 @@ import {
   Play,
   Scissors,
   ShieldCheck,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import { api, getStoredTokens, type BundleDetailResponse } from "../api.js";
@@ -338,60 +338,23 @@ export function BundleView({
         </section>
       )}
 
-      {detail.geminiEnabled && (
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="flex items-center gap-1.5 text-sm font-semibold">
-                <Sparkles className="h-4 w-4 text-amber-500" />
-                AI Root-Cause Analysis
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                AI-generated hypothesis grounded in captured evidence
-              </p>
-            </div>
-            {!summary && !readOnly && (
-              <button
-                type="button"
-                onClick={() => summaryMutation.mutate()}
-                disabled={summaryMutation.isPending}
-                className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
-              >
-                {summaryMutation.isPending ? "Analyzing..." : "Explain with AI"}
-              </button>
-            )}
-          </div>
-          {summary && (
-            <div className="mt-4 space-y-3 text-sm">
-              <p className="font-medium text-slate-900 dark:text-slate-100">
-                {summary.rootCauseHypothesis}
-              </p>
-              <div className="grid gap-3 md:grid-cols-2">
-                <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Evidence
-                  </h3>
-                  <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-slate-700 dark:text-slate-300">
-                    {summary.evidence.map((e, i) => (
-                      <li key={i}>{e}</li>
-                    ))}
-                  </ul>
-                </div>
-                <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Suggested Checks
-                  </h3>
-                  <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-slate-700 dark:text-slate-300">
-                    {summary.suggestedChecks.map((c, i) => (
-                      <li key={i}>{c}</li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </div>
-          )}
-        </section>
-      )}
+      <DeveloperReport
+        key={detail.id}
+        detail={detail}
+        replay={baselineData}
+        summary={summary}
+        canAnalyze={detail.geminiEnabled && !readOnly}
+        pending={summaryMutation.isPending}
+        failed={summaryMutation.isError || (summaryMutation.isSuccess && !summary)}
+        analyze={() => summaryMutation.mutate()}
+        inspect={(index) => {
+          setTab("timeline");
+          setActiveStepIdx(index);
+          requestAnimationFrame(() =>
+            stepRefs.current[index]?.scrollIntoView({ block: "center" }),
+          );
+        }}
+      />
 
       <div className="rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <div

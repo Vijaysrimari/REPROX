@@ -507,3 +507,41 @@ Running 27 tests using 3 workers
 ```
 
 The Windows builds served the original on 4000, the patch on 4001 and the changed locator on 4002. No blockers. No public deployment or payment processing.
+
+## Developer reports and DevTools AI · 2026-12-18
+
+Added replay-aware reports with an action sequence, evidence, timeline link, debugging checks, verification guidance and copy/download controls. The new Chrome DevTools panel reviews the latest recording for the inspected tab, a file or recent failed requests. Local reports work without Gemini. The panel accepts a temporary personal key. Dashboard generation uses a separate server key, requires the management token and caches the answer with the bundle. Both paths preview limited evidence and validate five response fields. Added provider key scrubbing and a loopback dashboard launcher.
+
+Local Ubuntu and Windows gate excerpts
+
+```text
+> eslint .
+> tsc --noEmit
+ Test Files  15 passed (15)
+      Tests  85 passed (85)
+apps/server build: Done
+Running 28 tests using 3 workers
+  28 passed (1.8m)
+Packaged reprobox-extension.zip (22 files)
+22 archive entries match dist
+No configured key in web, server or extension builds
+```
+
+Verified the ReproBox panel in Chromium DevTools with the local checkout failure and a recording from the inspected tab. Live Gemini checks used synthetic checkout evidence in the panel and dashboard. Automated provider calls were intercepted. A repeat run exposed an ambiguous request locator after improving report wording. Separate report, Network and Console assertions now pass.
+
+Windows dashboard smoke output
+
+```text
+POST status 201
+Dashboard REPRODUCED · 3/3 matching runs
+POST status 200
+report sections: [
+  'AI hypothesis · verify against your code',
+  'Supporting evidence',
+  'DevTools checks',
+  'Suggested fix',
+  'Regression checks'
+]
+```
+
+No local blockers. Vite still warns about web chunks above 500 kB. Next steps in docs/DEVTOOLS.md cover credential rotation, permission and privacy review, icons, staging and a limited Chrome Web Store pilot. No public submission or deployment.

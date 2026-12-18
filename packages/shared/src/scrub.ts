@@ -5,7 +5,7 @@ const sensitive =
   /pass(word)?|secret|token|api[-_]?key|auth|cookie|session|csrf|otp|pin|cvv|card|ssn/i;
 const jwt = /\beyJ[\w-]{5,}\.[\w-]{5,}\.[\w-]*/g;
 const provider =
-  /\b(?:AKIA[0-9A-Z]{16}|sk[-_][\w-]{8,}|ghp_[\w-]{8,}|xox[baprs]-[\w-]{6,}|AIza[\w-]{20,})/g;
+  /\b(?:AKIA[0-9A-Z]{16}|sk[-_][\w-]{8,}|ghp_[\w-]{8,}|xox[baprs]-[\w-]{6,}|AIza[\w-]{20,}|AQ\.[\w-]{20,})/g;
 const cards = /(?<!\d)\d(?:[ -]?\d){12,18}(?![ -]?\d)/g;
 const email = /[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}/g;
 const phone = /(?<!\w)(?:\+[1-9]\d{7,14}|[6-9]\d{9})(?!\w)/g;

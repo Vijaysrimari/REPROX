@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ReproBox · DevTools</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/panel.css" />
+  </head>
+  <body class="tools-panel">
+    <header>
+      <div class="brand">
+        <img src="/cube.svg" alt="" width="28" height="28" />ReproBox
+      </div>
+      <span>Developer tools</span>
+    </header>
+    <main>
+      <section>
+        <h1>Investigate a failure</h1>
+        <p>
+          Load the last recording from this tab, open a bundle, or inspect
+          recent failures in Network.
+        </p>
+        <div class="row">
+          <button id="latest">Load recording</button
+          ><button id="open">Open .repro</button
+          ><input hidden type="file" id="file" accept=".repro,.json" /><button
+            id="network"
+          >
+            Inspect network</button
+          ><button id="reset">Clear</button>
+        </div>
+        <p role="status" id="status">Local analysis works without a key.</p>
+      </section>
+      <div class="columns">
+        <section>
+          <h2>Captured evidence</h2>
+          <p id="source">No source selected</p>
+          <pre id="report">
+Record a bug with the ReproBox popup and stop recording. If nothing crashes, use Mark as wrong before you stop.</pre
+          >
+          <button id="copy" disabled>Copy developer report</button>
+        </section>
+        <section>
+          <h2>Ask Gemini</h2>
+          <p>
+            Use your own Gemini API key. It stays in this panel until you clear
+            it or close DevTools. Requests go directly to Google and may incur
+            charges.
+          </p>
+          <label for="key">Gemini API key</label>
+          <div class="row">
+            <input
+              id="key"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Paste your key"
+            /><button id="forget">Forget key</button>
+          </div>
+          <label for="focus">Investigation goal</label>
+          <select id="focus">
+            <option>Explain the likely cause and trace the failure</option>
+            <option>
+              Walk me through DevTools breakpoints and Network checks
+            </option>
+            <option>Propose a minimal fix and explain the risks</option>
+            <option>Design Playwright regression tests and edge cases</option>
+          </select>
+          <details>
+            <summary>Preview data sent to Google</summary>
+            <pre id="preview">Choose a source first.</pre>
+          </details>
+          <p>
+            Only the preview and selected goal accompany the analysis
+            instructions. No page HTML, input values, headers or response
+            bodies.
+          </p>
+          <button class="primary" id="analyze" disabled>
+            Analyze with Gemini
+          </button>
+          <p id="notice" role="status"></p>
+          <div id="answer"></div>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="/src/panel.ts"></script>
+  </body>
+</html>

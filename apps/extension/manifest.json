@@ -2,7 +2,8 @@
   "manifest_version": 3,
   "minimum_chrome_version": "111",
   "name": "ReproBox",
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "devtools_page": "devtools.html",
   "description": "Record a scrubbed frontend bug report.",
   "permissions": [
     "activeTab",
