@@ -1,8 +1,13 @@
+import { createRequire } from "node:module";
 import { readFile, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { buildApp } from "../apps/server/src/app.js";
+
+const { unzipSync } = createRequire(
+  new URL("../apps/server/package.json", import.meta.url),
+)("fflate") as { unzipSync: (data: Uint8Array) => Record<string, Uint8Array> };
 
 test.use({ trace: "off" });
 
@@ -21,6 +26,19 @@ test("dashboard upload, baseline replay, verify-fix slider, and spec download", 
   const address = await app.listen({ host: "127.0.0.1", port: 0 });
   try {
     await page.goto(address);
+    const extDownload = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Download extension" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Install the Chrome extension" }),
+    ).toBeVisible();
+    const extPath = await (await extDownload).path();
+    expect(extPath).toBeTruthy();
+    const extFiles = unzipSync(new Uint8Array(await readFile(extPath!)));
+    expect(
+      JSON.parse(Buffer.from(extFiles["defaults.json"]).toString("utf8")),
+    ).toEqual({ server: "http://localhost:8787" });
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toBeHidden();
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(page.locator(".hero h1")).toHaveCSS("animation-name", "none");
     await page.emulateMedia({ reducedMotion: "no-preference" });

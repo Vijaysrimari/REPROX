@@ -3,6 +3,10 @@ import { readFile, mkdtemp, rm } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { tmpdir } from "node:os";
 import { audit, ReproBundle } from "../packages/shared/src/index.js";
+import { buildApp } from "../apps/server/src/app.js";
+
+test.use({ trace: "off" });
+
 for (const scenario of ["checkout", "quantity"] as const)
   test(
     "extension exports " + scenario + " from a real tab",
@@ -159,3 +163,108 @@ for (const scenario of ["checkout", "quantity"] as const)
       }
     },
   );
+
+test("extension popup runs upload, baseline, prune, verify-fix, spec download, and dashboard handoff", async ({
+  playwright,
+}) => {
+  test.setTimeout(150000);
+  const dataDir = await mkdtemp(join(tmpdir(), "reprobox-ext-srv-"));
+  const { app } = await buildApp({
+    dataDir,
+    allowPrivateTargets: true,
+    minFreeRamMb: 1,
+    logger: false,
+  });
+  const address = await app.listen({ host: "127.0.0.1", port: 0 });
+  const extension = resolve("apps/extension/dist");
+  const profile = await mkdtemp(join(tmpdir(), "reprobox-ext-flow-"));
+  const context = await playwright.chromium.launchPersistentContext(profile, {
+    channel: "chromium",
+    args: [
+      "--disable-extensions-except=" + extension,
+      "--load-extension=" + extension,
+    ],
+  });
+
+  try {
+    const worker =
+      context.serviceWorkers()[0] ??
+      (await context.waitForEvent("serviceworker"));
+    const baseUrl = "chrome-extension://" + new URL(worker.url()).host;
+
+    const options = await context.newPage();
+    await options.goto(baseUrl + "/options.html");
+    await options.getByLabel("Upload server").fill(address);
+    await options.getByRole("button", { name: "Save" }).click();
+    await expect(options.getByRole("status")).toHaveText("Saved");
+    await options.close();
+
+    const tab = await context.newPage();
+    await tab.goto("http://127.0.0.1:4000");
+    const tabId = await worker.evaluate(
+      async () =>
+        (await chrome.tabs.query({ url: "http://127.0.0.1:4000/*" }))[0].id,
+    );
+    const popup = await context.newPage();
+    await popup.goto(baseUrl + "/popup.html?tab=" + tabId);
+    await popup.getByRole("button", { name: "Reload and record" }).click();
+    await expect(popup.locator("#stop")).toBeVisible();
+
+    await tab.bringToFront();
+    await tab.getByRole("button", { name: "View notebook" }).click();
+    await tab.getByRole("button", { name: "Add to cart" }).click();
+    await tab.getByRole("button", { name: "Checkout" }).click();
+    await tab.getByLabel("Coupon").fill("EXPIRED");
+    const crash = tab.waitForEvent("pageerror");
+    await tab.getByRole("button", { name: "Apply", exact: true }).click();
+    await crash;
+
+    await popup.bringToFront();
+    await popup.getByRole("button", { name: "Stop recording" }).click();
+    await expect(popup.locator("#status")).toHaveText("Recording ready.");
+
+    await popup.getByRole("button", { name: "Upload" }).click();
+    await expect(popup.locator("#status")).toHaveText("Recording uploaded.");
+    await expect(popup.locator("#server-panel")).toBeVisible();
+    await expect(popup.locator("#run-badge")).toHaveText("Reproduced (3/3)", {
+      timeout: 60000,
+    });
+    expect(await popup.evaluate(() => document.body.scrollWidth)).toBe(360);
+
+    await popup.getByRole("button", { name: "Prune steps" }).click();
+    await expect(popup.locator("#run-kind")).toHaveText("Prune");
+    await expect(popup.locator("#run-badge")).toHaveText("Reproduced (3/3)", {
+      timeout: 90000,
+    });
+    await expect(popup.locator("#steps")).toContainText("→");
+
+    await popup
+      .getByLabel("Verify a patched build")
+      .fill("http://127.0.0.1:4001");
+    await popup.getByRole("button", { name: "Verify Fix" }).click();
+    await expect(popup.locator("#run-kind")).toHaveText("Verify Stubbed");
+    await expect(popup.locator("#run-badge")).toHaveText("Verified Fixed", {
+      timeout: 60000,
+    });
+
+    const specDl = popup.waitForEvent("download");
+    await popup.getByRole("button", { name: "repro.spec.ts (.zip)" }).click();
+    const specFile = await (await specDl).path();
+    expect((await readFile(specFile!)).subarray(0, 2).toString("utf8")).toBe(
+      "PK",
+    );
+
+    const dashPagePromise = context.waitForEvent("page");
+    await popup.getByRole("button", { name: "Open full dashboard" }).click();
+    const dash = await dashPagePromise;
+    await dash.waitForLoadState("domcontentloaded");
+    await expect(dash).toHaveURL(/\/b\/bnd_[^#]+$/);
+    await expect(dash.getByRole("button", { name: "Verify Fix" })).toBeVisible();
+    await dash.close();
+  } finally {
+    await context.close();
+    await rm(profile, { recursive: true, force: true });
+    await app.close();
+    await rm(dataDir, { recursive: true, force: true });
+  }
+});
