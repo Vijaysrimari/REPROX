@@ -192,6 +192,9 @@ test("dashboard upload, baseline replay, verify-fix slider, and spec download", 
     ).toBeVisible();
     await expect(page.locator("#split-slider")).toBeVisible();
   } finally {
+    // Release the dashboard's event stream and resource connections before
+    // Fastify waits for outstanding requests during shutdown.
+    await page.close();
     await app.close();
     await rm(dataDir, { recursive: true, force: true });
   }

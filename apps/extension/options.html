@@ -1,1 +1,21 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><title>ReproBox settings</title><link rel="stylesheet" href="/style.css"><main><h1>ReproBox settings</h1><form><label>Upload server<input type="url" required id="server"></label><button>Save</button></form><p role="status"></p></main><script type="module" src="/src/options.ts"></script></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>ReproBox settings</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>ReproBox settings</h1>
+      <form>
+        <label
+          >Upload server<input type="url" required id="server" disabled
+        /></label>
+        <button disabled>Save</button>
+      </form>
+      <p role="status">Loading upload server…</p>
+    </main>
+    <script type="module" src="/src/options.ts"></script>
+  </body>
+</html>

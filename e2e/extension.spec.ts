@@ -193,10 +193,42 @@ test("extension popup runs upload, baseline, prune, verify-fix, spec download, a
     const baseUrl = "chrome-extension://" + new URL(worker.url()).host;
 
     const options = await context.newPage();
+    // Hold the real packaged defaults request until we check the loading state.
+    await options.addInitScript(() => {
+      const fetchResource = window.fetch;
+      window.fetch = async (...args) => {
+        if (String(args[0]) === chrome.runtime.getURL("defaults.json")) {
+          document.documentElement.dataset.loadingDefaults = "true";
+          await new Promise<void>((resolve) =>
+            window.addEventListener("resume-defaults", () => resolve(), {
+              once: true,
+            }),
+          );
+        }
+        return fetchResource(...args);
+      };
+    });
     await options.goto(baseUrl + "/options.html");
-    await options.getByLabel("Upload server").fill(address);
-    await options.getByRole("button", { name: "Save" }).click();
+    const server = options.getByLabel("Upload server");
+    const save = options.getByRole("button", { name: "Save" });
+    await expect(options.locator("html")).toHaveAttribute(
+      "data-loading-defaults",
+      "true",
+    );
+    await expect(server).toBeDisabled();
+    await expect(save).toBeDisabled();
+    await options.evaluate(() =>
+      window.dispatchEvent(new Event("resume-defaults")),
+    );
+    await expect(server).toHaveValue("http://localhost:8787");
+    await server.fill(address);
+    await save.click();
     await expect(options.getByRole("status")).toHaveText("Saved");
+    expect(
+      await worker.evaluate(
+        async () => (await chrome.storage.local.get("server")).server,
+      ),
+    ).toBe(address);
     await options.close();
 
     const tab = await context.newPage();
@@ -223,7 +255,14 @@ test("extension popup runs upload, baseline, prune, verify-fix, spec download, a
     await popup.getByRole("button", { name: "Stop recording" }).click();
     await expect(popup.locator("#status")).toHaveText("Recording ready.");
 
+    const upload = popup.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        response.url() === address + "/api/bundles",
+      { timeout: 10000 },
+    );
     await popup.getByRole("button", { name: "Upload" }).click();
+    expect((await upload).status()).toBe(201);
     await expect(popup.locator("#status")).toHaveText("Recording uploaded.");
     await expect(popup.locator("#server-panel")).toBeVisible();
     await expect(popup.locator("#run-badge")).toHaveText("Reproduced (3/3)", {
@@ -259,7 +298,9 @@ test("extension popup runs upload, baseline, prune, verify-fix, spec download, a
     const dash = await dashPagePromise;
     await dash.waitForLoadState("domcontentloaded");
     await expect(dash).toHaveURL(/\/b\/bnd_[^#]+$/);
-    await expect(dash.getByRole("button", { name: "Verify Fix" })).toBeVisible();
+    await expect(
+      dash.getByRole("button", { name: "Verify Fix" }),
+    ).toBeVisible();
     await dash.close();
   } finally {
     await context.close();

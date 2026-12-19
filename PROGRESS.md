@@ -573,3 +573,34 @@ Old generic error absent: True
 ```
 
 The original local dashboard was restarted after its queue drained. No public deployment. Reload open tabs to pick up the revised messages.
+
+## Extension upload and dashboard CI · 2026-12-19
+
+Investigated GitHub Actions run 50514688833 on bf7ccd7. Chromium's sandbox probe recovered before the tests started. The popup stayed at Recording ready, and the dashboard timed out after displaying the verified fix. Both flows passed on an initial local rerun. Delaying the packaged defaults request in Chromium reproduced a settings race that silently saved the wrong upload server.
+
+Disabled editing and saving during settings initialization and persistence. The popup test now delays the real defaults read, checks the saved origin, and requires a 201 response from the intended server before checking the receipt. The dashboard test closes its page before awaiting server shutdown to release browser connections. Kept the original assertions and test time limits. Rebuilt the tracked extension ZIP.
+
+Chromium settings check before and after the fix
+
+```text
+Field disabled while waiting for defaults: false
+Saved intended origin: false
+Field disabled while waiting for defaults: true
+Saved intended origin: true
+```
+
+Local Ubuntu gate and Windows package excerpts
+
+```text
+> eslint .
+> tsc --noEmit
+ Test Files  15 passed (15)
+      Tests  87 passed (87)
+apps/server build: Done
+Running 29 tests using 2 workers
+  29 passed (2.6m)
+Packaged reprobox-extension.zip (24 files)
+24 archive entries match dist
+```
+
+No local blockers. The previous dashboard timeout was intermittent, so confirm both flows on the hosted runner after push.

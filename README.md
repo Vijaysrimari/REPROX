@@ -44,6 +44,8 @@ The sample replay highlights each step and shows its remaining time during playb
 
 The Chrome popup remembers its own theme and shows elapsed time when reopened during a recording. The preview counts steps, recorded requests, errors (failed HTTP requests plus the first error signature) and redactions. Save the private management token before closing the upload receipt. **Copy link** copies the read-only share URL.
 
+In extension settings, **Upload server** and **Save** become available once the saved address or packaged default has loaded. Saving a new address overrides the default for future uploads.
+
 During recording, drag the six-dot handle to move the toolbar, or focus it and press Enter to switch between the top and bottom edges. Choose **Mark as wrong** and click the incorrect element, or press Escape to exit selection. The toolbar follows the popup theme and respects reduced motion.
 
 Run `pnpm bench --local` to measure the four self-hosted scenarios. The command prints the results and preserves the full published benchmark report.
