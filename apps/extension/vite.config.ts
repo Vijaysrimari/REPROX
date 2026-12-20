@@ -1,6 +1,6 @@
 import { defineConfig, build } from "vite";
 import { resolve } from "node:path";
-import { copyFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, writeFile } from "node:fs/promises";
 export default defineConfig({
   build: {
     target: "chrome111",
@@ -34,9 +34,22 @@ export default defineConfig({
             },
           });
         await copyFile("manifest.json", "dist/manifest.json");
+        await mkdir("dist/icons", { recursive: true });
+        for (const size of [16, 48, 128])
+          await copyFile(
+            "icons/icon-" + size + ".png",
+            "dist/icons/icon-" + size + ".png",
+          );
         await writeFile(
           "dist/defaults.json",
-          JSON.stringify({ server: "http://localhost:8787" }, null, 2) + "\n",
+          JSON.stringify(
+            {
+              server:
+                process.env.REPROBOX_DEFAULT_SERVER ?? "http://localhost:8787",
+            },
+            null,
+            2,
+          ) + "\n",
         );
         for (const font of ["archivo", "inter"])
           await copyFile(
