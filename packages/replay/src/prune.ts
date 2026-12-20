@@ -83,9 +83,7 @@ function buildCandidate(bundle: Bundle, actions: Action[]): Bundle {
     actions,
     failureOracle: {
       ...bundle.failureOracle,
-      failurePointActionId: hasFailurePoint
-        ? failureId
-        : actions.at(-1)?.id,
+      failurePointActionId: hasFailurePoint ? failureId : actions.at(-1)?.id,
     },
   };
 }
@@ -182,7 +180,9 @@ export async function pruneBundle(
   const budgetLeft = () =>
     replays < maxReplays && Date.now() - start < maxDurationMs;
 
-  async function testBatch(candidates: Action[][]): Promise<Action[] | undefined> {
+  async function testBatch(
+    candidates: Action[][],
+  ): Promise<Action[] | undefined> {
     const unseen: Action[][] = [];
     for (const candidate of candidates) {
       if (!candidate.length) continue;
@@ -253,10 +253,7 @@ export async function pruneBundle(
       const reduced = await testBatch(candidates);
       if (reduced) {
         current = reduced;
-        granularity = Math.min(
-          current.length,
-          Math.max(2, granularity - 1),
-        );
+        granularity = Math.min(current.length, Math.max(2, granularity - 1));
       } else {
         if (granularity >= current.length) break;
         granularity = Math.min(current.length, granularity * 2);
@@ -275,16 +272,21 @@ export async function pruneBundle(
 
     const candidateBundle = buildCandidate(bundle, finalActions);
     if (!matchesOracle(bundle, finalActions, baseline)) {
-      throw new Error("Pruning could not confirm the original failure in the retained steps");
+      throw new Error(
+        "Pruning could not confirm the original failure in the retained steps",
+      );
     }
-    const consumed = baseline.perRun.flatMap(run => run.consumed);
+    const consumed = baseline.perRun.flatMap((run) => run.consumed);
     const finalBundle = ReproBundle.parse({
       ...candidateBundle,
       networkStubs: rebuildStubs(bundle.networkStubs, consumed),
     });
 
     let confirmedBundle = candidateBundle;
-    if (JSON.stringify(finalBundle.networkStubs) !== JSON.stringify(candidateBundle.networkStubs)) {
+    if (
+      JSON.stringify(finalBundle.networkStubs) !==
+      JSON.stringify(candidateBundle.networkStubs)
+    ) {
       const trimmed = await execute(finalBundle, 3);
       if (matchesOracle(bundle, finalActions, trimmed)) {
         confirmedBundle = finalBundle;

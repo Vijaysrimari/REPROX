@@ -2,7 +2,12 @@ import { expect, test } from "vitest";
 import { sequencer } from "./stubs.js";
 
 test("FIFO, exhausted sequence, path fallback and misses stay observable", async () => {
-  const base = { status: 200, headers: {}, bodyEncoding: "utf8" as const, latencyMs: 1 };
+  const base = {
+    status: 200,
+    headers: {},
+    bodyEncoding: "utf8" as const,
+    latencyMs: 1,
+  };
   const q = sequencer([
     {
       key: "GET /stock",
@@ -24,7 +29,12 @@ test("FIFO, exhausted sequence, path fallback and misses stay observable", async
 });
 
 test("matches POST bodies with normalized UUIDs, timestamps, and reordered keys", async () => {
-  const base = { status: 500, headers: {}, bodyEncoding: "utf8" as const, latencyMs: 5 };
+  const base = {
+    status: 500,
+    headers: {},
+    bodyEncoding: "utf8" as const,
+    latencyMs: 5,
+  };
   const { stubKey } = await import("../../shared/src/index.js");
   const key = await stubKey(
     "POST",

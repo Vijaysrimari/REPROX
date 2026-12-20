@@ -189,7 +189,10 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (message.cmd === "hello")
       return ownTab
         ? {
-            active: true, id: s!.id, salt: s!.salt, count: s!.count,
+            active: true,
+            id: s!.id,
+            salt: s!.salt,
+            count: s!.count,
             started: s!.started,
             font: sender.frameId === 0 ? toolbarFont : undefined,
           }
@@ -244,7 +247,9 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (message.cmd === "stop" && s) {
       const completed = await bundle(s);
       await store("exports", "readwrite", (o) => o.put(completed, "latest"));
-      await chrome.storage.session.set({ latestSource: { tabId: s.tabId, started: s.started } });
+      await chrome.storage.session.set({
+        latestSource: { tabId: s.tabId, started: s.started },
+      });
       await end(s);
       await store("events", "readwrite", (o) => o.clear());
       return { ok: true };
@@ -256,9 +261,19 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     }
     if (message.cmd === "panel-recording") {
       const { latestSource } = await chrome.storage.session.get("latestSource");
-      if (!latestSource || latestSource.tabId !== message.tabId || s?.tabId === message.tabId)
-        throw new Error("Stop a recording on this tab first, or open a .repro file.");
-      const latest = await store<ReproBundle | undefined>("exports", "readonly", (o) => o.get("latest"));
+      if (
+        !latestSource ||
+        latestSource.tabId !== message.tabId ||
+        s?.tabId === message.tabId
+      )
+        throw new Error(
+          "Stop a recording on this tab first, or open a .repro file.",
+        );
+      const latest = await store<ReproBundle | undefined>(
+        "exports",
+        "readonly",
+        (o) => o.get("latest"),
+      );
       if (!latest || latest.meta.clockSeed !== latestSource.started)
         throw new Error("The recording changed. Open your saved .repro file.");
       return latest;

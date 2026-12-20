@@ -22,7 +22,11 @@ interface RunApiResponse {
   verdict: string | null;
   error: string | null;
   warnings: string[];
-  perRun: Array<{ hit: boolean; stepsCompleted: number; failedStepId?: string }>;
+  perRun: Array<{
+    hit: boolean;
+    stepsCompleted: number;
+    failedStepId?: string;
+  }>;
   pruneReport?: { before: number; after: number; replays: number } | null;
 }
 
@@ -36,7 +40,10 @@ let verifyMode: "verify-stubbed" | "verify-live" = "verify-stubbed";
 let clock: number | undefined;
 let pollTimer: number | undefined;
 
-const verdictLabels: Record<string, [string, "ok" | "bad" | "warn" | "neutral"]> = {
+const verdictLabels: Record<
+  string,
+  [string, "ok" | "bad" | "warn" | "neutral"]
+> = {
   REPRODUCED: ["Reproduced (3/3)", "bad"],
   FLAKY: ["Flaky", "warn"],
   NOT_REPRODUCED: ["Not Reproduced", "neutral"],
@@ -148,7 +155,11 @@ function renderRunState(run: RunApiResponse, label: string) {
   note.textContent = parts.join(" · ") || "Completed.";
 }
 
-async function fetchRunStatus(receipt: UploadReceipt, runId: string, label: string) {
+async function fetchRunStatus(
+  receipt: UploadReceipt,
+  runId: string,
+  label: string,
+) {
   window.clearTimeout(pollTimer);
   try {
     const res = await fetch(new URL("/api/runs/" + runId, receipt.server));
@@ -233,9 +244,9 @@ async function refresh() {
     );
     ui("redacted").textContent = String(bundle.meta.redactionCount);
 
-    const saved = (await chrome.storage.local.get(RECEIPT_KEY))[
-      RECEIPT_KEY
-    ] as UploadReceipt | undefined;
+    const saved = (await chrome.storage.local.get(RECEIPT_KEY))[RECEIPT_KEY] as
+      | UploadReceipt
+      | undefined;
     if (saved && saved.clockSeed === bundle.meta.clockSeed) {
       showUploadedReceipt(saved);
     }
@@ -278,7 +289,10 @@ for (const [id, mode] of [
       "aria-pressed",
       String(mode === "verify-stubbed"),
     );
-    ui("mode-live").setAttribute("aria-pressed", String(mode === "verify-live"));
+    ui("mode-live").setAttribute(
+      "aria-pressed",
+      String(mode === "verify-live"),
+    );
   };
 }
 

@@ -7,10 +7,7 @@ import {
   stubKey,
   normalizeSignature,
 } from "../../shared/src/index.js";
-import {
-  generateSpecFiles,
-  PINNED_PLAYWRIGHT_VERSION,
-} from "./spec-export.js";
+import { generateSpecFiles, PINNED_PLAYWRIGHT_VERSION } from "./spec-export.js";
 import type { RunResult } from "./types.js";
 
 const checkoutBundle = ReproBundle.parse(
@@ -26,7 +23,9 @@ describe("spec-export", () => {
   test("keeps multiline action labels on their comment line", () => {
     const bundle = structuredClone(checkoutBundle);
     bundle.actions[0].id = "first\nsecond\u2028third";
-    expect(generateSpecFiles(bundle)["repro.spec.ts"]).toContain("// first second third:");
+    expect(generateSpecFiles(bundle)["repro.spec.ts"]).toContain(
+      "// first second third:",
+    );
   });
   test("emits standalone spec files with pinned version, BASE_URL, fallback comments, and baseline tier", async () => {
     const baseline: RunResult = {
@@ -79,7 +78,9 @@ describe("spec-export", () => {
         '"',
       ),
     );
-    expect(spec).toContain(`page.getByRole("button", {"name":"Apply","exact":true}).click()`);
+    expect(spec).toContain(
+      `page.getByRole("button", {"name":"Apply","exact":true}).click()`,
+    );
     expect(spec).toContain(`// fallback (testid): page.getByTestId("apply")`);
     expect(spec).toContain("expect(errors.filter");
     expect(spec).toContain("not.toHaveText(/^\\s*$/)");
@@ -103,9 +104,7 @@ describe("spec-export", () => {
     const fn = new Function(
       "createHash",
       `${runnable}; return { stubKey, normalizeSignature };`,
-    ) as (
-      h: typeof createHash,
-    ) => {
+    ) as (h: typeof createHash) => {
       stubKey: (m: string, u: string, b?: string | null) => string;
       normalizeSignature: (msg: string) => string;
     };
@@ -136,13 +135,21 @@ describe("spec-export", () => {
       exportedKey(
         "POST",
         "https://a.test/graphql",
-        JSON.stringify({ operationName: "Search", variables: { q: "x" }, query: "a" }),
+        JSON.stringify({
+          operationName: "Search",
+          variables: { q: "x" },
+          query: "a",
+        }),
       ),
     ).toBe(
       await stubKey(
         "POST",
         "https://a.test/graphql",
-        JSON.stringify({ operationName: "Search", variables: { q: "x" }, query: "b" }),
+        JSON.stringify({
+          operationName: "Search",
+          variables: { q: "x" },
+          query: "b",
+        }),
       ),
     );
 

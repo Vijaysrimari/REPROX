@@ -115,7 +115,15 @@ describe("CLI", () => {
     expect(runCode).toBe(0);
 
     const verifyCode = await runCli(
-      ["verify", file, "--url", "http://127.0.0.1:4001", "--live", "--stub-prefix", "/auth"],
+      [
+        "verify",
+        file,
+        "--url",
+        "http://127.0.0.1:4001",
+        "--live",
+        "--stub-prefix",
+        "/auth",
+      ],
       {
         runBundle: async (_b, opts) => {
           expect(opts.mode).toBe("verify-live");

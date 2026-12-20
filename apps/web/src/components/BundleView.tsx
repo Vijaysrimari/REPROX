@@ -38,9 +38,9 @@ export function BundleView({
   const [tab, setTab] = useState<TabId>("timeline");
   const [activeStepIdx, setActiveStepIdx] = useState(0);
   const [targetUrl, setTargetUrl] = useState(() => detail.url);
-  const [verifyMode, setVerifyMode] = useState<"verify-stubbed" | "verify-live">(
-    "verify-stubbed",
-  );
+  const [verifyMode, setVerifyMode] = useState<
+    "verify-stubbed" | "verify-live"
+  >("verify-stubbed");
   const [specFile, setSpecFile] = useState("repro.spec.ts");
   const [copiedCli, setCopiedCli] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
@@ -98,7 +98,9 @@ export function BundleView({
     mutationFn: async () => {
       const stored = getStoredTokens(detail.id).deleteToken;
       const token =
-        stored ?? window.prompt("Enter the delete token shown on upload:") ?? "";
+        stored ??
+        window.prompt("Enter the delete token shown on upload:") ??
+        "";
       if (!token) throw new Error("Delete token is required");
       return api.deleteBundle(detail.id, token);
     },
@@ -145,9 +147,8 @@ export function BundleView({
 
   const storedTokens = getStoredTokens(detail.id);
   const cliCommand = `npx reprobox verify ${detail.id}.repro --url ${targetUrl || "http://127.0.0.1:4001"}${verifyMode === "verify-live" ? " --live" : ""}`;
-  const isLocalTarget = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])/i.test(
-    targetUrl,
-  );
+  const isLocalTarget =
+    /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])/i.test(targetUrl);
   const summary = summaryMutation.data ?? detail.summary;
 
   return (
@@ -156,9 +157,15 @@ export function BundleView({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight">{detail.title}</h1>
+              <h1 className="text-xl font-bold tracking-tight">
+                {detail.title}
+              </h1>
               <StatusBadge
-                status={baselineData?.verdict ?? detail.baselineVerdict ?? baselineData?.status}
+                status={
+                  baselineData?.verdict ??
+                  detail.baselineVerdict ??
+                  baselineData?.status
+                }
                 showHelp
               />
             </div>
@@ -168,7 +175,9 @@ export function BundleView({
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 font-medium text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                {detail.redactionCount} {detail.redactionCount === 1 ? "secret" : "secrets"} redacted locally
+                {detail.redactionCount}{" "}
+                {detail.redactionCount === 1 ? "secret" : "secrets"} redacted
+                locally
               </span>
               <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                 {detail.stepsPruned !== null
@@ -231,7 +240,11 @@ export function BundleView({
                 }}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
               >
-                {copiedShare ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedShare ? (
+                  <Check className="h-3.5 w-3.5" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
                 {copiedShare ? "Link copied" : "Share link"}
               </button>
             )}
@@ -332,7 +345,11 @@ export function BundleView({
                 }}
                 className="shrink-0 rounded p-1 hover:bg-slate-200 dark:hover:bg-slate-800"
               >
-                {copiedCli ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedCli ? (
+                  <Check className="h-3.5 w-3.5" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
               </button>
             </div>
           </div>
@@ -372,7 +389,8 @@ export function BundleView({
               aria-selected={tab === item.id}
               onClick={() => setTab(item.id)}
               onKeyDown={(e) => {
-                if (e.key === "ArrowRight") setTab(TABS[(idx + 1) % TABS.length].id);
+                if (e.key === "ArrowRight")
+                  setTab(TABS[(idx + 1) % TABS.length].id);
                 if (e.key === "ArrowLeft")
                   setTab(TABS[(idx - 1 + TABS.length) % TABS.length].id);
               }}
@@ -393,7 +411,8 @@ export function BundleView({
               <div className="max-h-[460px] space-y-1.5 overflow-y-auto pr-1 lg:col-span-5">
                 {actions.map((action, idx) => {
                   const isFailure =
-                    detail.bundle.failureOracle.failurePointActionId === action.id;
+                    detail.bundle.failureOracle.failurePointActionId ===
+                    action.id;
                   return (
                     <button
                       key={action.id}
@@ -467,7 +486,8 @@ export function BundleView({
                       <ul className="mt-2 space-y-1.5">
                         {stepStubs.map((s) => (
                           <li key={s.key} className="font-mono text-[11px]">
-                            {s.key} → {s.sequence.map((e) => e.status).join(", ")}
+                            {s.key} →{" "}
+                            {s.sequence.map((e) => e.status).join(", ")}
                           </li>
                         ))}
                       </ul>
@@ -493,7 +513,9 @@ export function BundleView({
           {tab === "network" && (
             <div className="space-y-3">
               {detail.bundle.networkStubs.length === 0 ? (
-                <p className="text-sm text-slate-500">No network stubs recorded.</p>
+                <p className="text-sm text-slate-500">
+                  No network stubs recorded.
+                </p>
               ) : (
                 detail.bundle.networkStubs.map((stub) => (
                   <div
@@ -501,7 +523,9 @@ export function BundleView({
                     className="rounded-lg border border-slate-200 p-3 text-xs dark:border-slate-800"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono font-semibold">{stub.key}</span>
+                      <span className="font-mono font-semibold">
+                        {stub.key}
+                      </span>
                       <span className="text-slate-500">
                         {stub.sequence.length} recorded response(s)
                       </span>
@@ -521,13 +545,17 @@ export function BundleView({
                               }
                             >
                               Status {entry.status} · {entry.latencyMs}ms
-                              {entry.triggeredBy ? ` · ${entry.triggeredBy}` : ""}
+                              {entry.triggeredBy
+                                ? ` · ${entry.triggeredBy}`
+                                : ""}
                             </span>
                             {entry.body && (
                               <button
                                 type="button"
                                 onClick={() =>
-                                  void navigator.clipboard.writeText(entry.body!)
+                                  void navigator.clipboard.writeText(
+                                    entry.body!,
+                                  )
                                 }
                                 className="rounded px-2 py-0.5 hover:bg-slate-200 dark:hover:bg-slate-800"
                               >
@@ -568,9 +596,11 @@ export function BundleView({
                 <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
                   <h3 className="font-semibold">DOM Assertion</h3>
                   <p className="mt-1 font-mono">
-                    Kind: {detail.bundle.failureOracle.domAssertion.kind} · Observed:{" "}
+                    Kind: {detail.bundle.failureOracle.domAssertion.kind} ·
+                    Observed:{" "}
                     {JSON.stringify(
-                      detail.bundle.failureOracle.domAssertion.observedText ?? "",
+                      detail.bundle.failureOracle.domAssertion.observedText ??
+                        "",
                     )}
                   </p>
                 </div>
@@ -591,7 +621,9 @@ export function BundleView({
           {tab === "spec" && (
             <div className="space-y-3">
               {specQuery.isLoading ? (
-                <p className="text-sm text-slate-500">Generating Playwright test preview...</p>
+                <p className="text-sm text-slate-500">
+                  Generating Playwright test preview...
+                </p>
               ) : specQuery.data ? (
                 <>
                   <div className="flex flex-wrap gap-2">
@@ -617,7 +649,9 @@ export function BundleView({
                   />
                 </>
               ) : (
-                <p className="text-sm text-rose-600">Failed to load spec preview.</p>
+                <p className="text-sm text-rose-600">
+                  Failed to load spec preview.
+                </p>
               )}
             </div>
           )}
@@ -634,7 +668,9 @@ export function BundleView({
                     className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 p-3 text-xs hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50"
                   >
                     <div className="flex items-center gap-3">
-                      <span className="font-mono font-semibold">{run.mode}</span>
+                      <span className="font-mono font-semibold">
+                        {run.mode}
+                      </span>
                       {run.targetUrl && (
                         <span className="text-slate-500">{run.targetUrl}</span>
                       )}

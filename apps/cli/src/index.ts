@@ -22,7 +22,10 @@ import {
 } from "@reprobox/replay";
 
 export interface CliDeps {
-  runBundle: (input: unknown, options: Parameters<typeof runBundle>[1]) => Promise<RunResult>;
+  runBundle: (
+    input: unknown,
+    options: Parameters<typeof runBundle>[1],
+  ) => Promise<RunResult>;
   pruneBundle: (input: unknown, options?: PruneOptions) => Promise<PruneResult>;
   exportSpec: (input: unknown, options: ExportOptions) => Promise<ExportResult>;
   fetchImpl: typeof fetch;
@@ -127,41 +130,46 @@ export async function runCli(
     .option("--out <dir>", "Artifacts output directory")
     .option("--no-clock", "Disable fake clock installation")
     .option("--json", "Emit JSON output", false)
-    .action(async (file: string, opts: {
-      headed?: boolean;
-      runs: string;
-      out?: string;
-      clock: boolean;
-      json?: boolean;
-    }) => {
-      const bundle = await tryLoad(file);
-      if (!bundle) return;
-      const runs = Number(opts.runs);
-      const result = await deps.runBundle(bundle, {
-        mode: "reproduce",
-        runs,
-        headless: !opts.headed,
-        artifactsDir: opts.out,
-        clock: opts.clock,
-      });
-      if (result.status === "REPRODUCED") {
-        await writeFile(
-          baselinePath(file),
-          JSON.stringify(result, null, 2),
-          "utf8",
-        );
-      }
-      if (opts.json) {
-        deps.out(JSON.stringify(result, null, 2));
-      } else {
-        const hits = result.perRun.filter((r) => r.hit).length;
-        deps.out(
-          `Status: ${result.status} (${hits}/${result.perRun.length} hits)`,
-        );
-        for (const w of result.warnings) deps.out(`Warning: ${w}`);
-      }
-      exitCode = exitCodeForStatus(result.status);
-    });
+    .action(
+      async (
+        file: string,
+        opts: {
+          headed?: boolean;
+          runs: string;
+          out?: string;
+          clock: boolean;
+          json?: boolean;
+        },
+      ) => {
+        const bundle = await tryLoad(file);
+        if (!bundle) return;
+        const runs = Number(opts.runs);
+        const result = await deps.runBundle(bundle, {
+          mode: "reproduce",
+          runs,
+          headless: !opts.headed,
+          artifactsDir: opts.out,
+          clock: opts.clock,
+        });
+        if (result.status === "REPRODUCED") {
+          await writeFile(
+            baselinePath(file),
+            JSON.stringify(result, null, 2),
+            "utf8",
+          );
+        }
+        if (opts.json) {
+          deps.out(JSON.stringify(result, null, 2));
+        } else {
+          const hits = result.perRun.filter((r) => r.hit).length;
+          deps.out(
+            `Status: ${result.status} (${hits}/${result.perRun.length} hits)`,
+          );
+          for (const w of result.warnings) deps.out(`Warning: ${w}`);
+        }
+        exitCode = exitCodeForStatus(result.status);
+      },
+    );
 
   program
     .command("verify")
@@ -179,44 +187,49 @@ export async function runCli(
     .option("--out <dir>", "Artifacts output directory")
     .option("--no-clock", "Disable fake clock installation")
     .option("--json", "Emit JSON output", false)
-    .action(async (file: string, opts: {
-      url: string;
-      live?: boolean;
-      storageState?: string;
-      stubPrefix: string[];
-      runs: string;
-      out?: string;
-      clock: boolean;
-      json?: boolean;
-    }) => {
-      const bundle = await tryLoad(file);
-      if (!bundle) return;
-      const baseline = await readBaselineIfValid(file, bundle);
-      if (!baseline) {
-        deps.err(
-          `Missing or invalid REPRODUCED baseline at ${baselinePath(file)}. Run 'reprobox run ${file}' first.`,
-        );
-        exitCode = 1;
-        return;
-      }
-      const result = await deps.runBundle(bundle, {
-        mode: opts.live ? "verify-live" : "verify-stubbed",
-        targetUrl: opts.url,
-        runs: Number(opts.runs),
-        storageState: opts.storageState,
-        stubPrefixes: opts.stubPrefix,
-        artifactsDir: opts.out,
-        clock: opts.clock,
-        baseline,
-      });
-      if (opts.json) {
-        deps.out(JSON.stringify(result, null, 2));
-      } else {
-        deps.out(`Status: ${result.status}`);
-        for (const w of result.warnings) deps.out(`Warning: ${w}`);
-      }
-      exitCode = exitCodeForStatus(result.status);
-    });
+    .action(
+      async (
+        file: string,
+        opts: {
+          url: string;
+          live?: boolean;
+          storageState?: string;
+          stubPrefix: string[];
+          runs: string;
+          out?: string;
+          clock: boolean;
+          json?: boolean;
+        },
+      ) => {
+        const bundle = await tryLoad(file);
+        if (!bundle) return;
+        const baseline = await readBaselineIfValid(file, bundle);
+        if (!baseline) {
+          deps.err(
+            `Missing or invalid REPRODUCED baseline at ${baselinePath(file)}. Run 'reprobox run ${file}' first.`,
+          );
+          exitCode = 1;
+          return;
+        }
+        const result = await deps.runBundle(bundle, {
+          mode: opts.live ? "verify-live" : "verify-stubbed",
+          targetUrl: opts.url,
+          runs: Number(opts.runs),
+          storageState: opts.storageState,
+          stubPrefixes: opts.stubPrefix,
+          artifactsDir: opts.out,
+          clock: opts.clock,
+          baseline,
+        });
+        if (opts.json) {
+          deps.out(JSON.stringify(result, null, 2));
+        } else {
+          deps.out(`Status: ${result.status}`);
+          for (const w of result.warnings) deps.out(`Warning: ${w}`);
+        }
+        exitCode = exitCodeForStatus(result.status);
+      },
+    );
 
   program
     .command("prune")
@@ -257,35 +270,47 @@ export async function runCli(
   program
     .command("export")
     .argument("<file>", "Path to .repro bundle")
-    .option("--out <dir>", "Output directory for generated test", "repro-export")
-    .option("--check-against <url>", "Patched URL to verify generated spec passes")
+    .option(
+      "--out <dir>",
+      "Output directory for generated test",
+      "repro-export",
+    )
+    .option(
+      "--check-against <url>",
+      "Patched URL to verify generated spec passes",
+    )
     .option("--no-self-check", "Skip running exported Playwright self-check")
     .option("--json", "Emit JSON output", false)
-    .action(async (file: string, opts: {
-      out: string;
-      checkAgainst?: string;
-      selfCheck: boolean;
-      json?: boolean;
-    }) => {
-      const bundle = await tryLoad(file);
-      if (!bundle) return;
-      const baseline = await readBaselineIfValid(file, bundle);
-      const result = await deps.exportSpec(bundle, {
-        outDir: opts.out,
-        baseline,
-        checkAgainst: opts.checkAgainst,
-        selfCheck: opts.selfCheck,
-      });
-      if (opts.json) {
-        deps.out(JSON.stringify(result, null, 2));
-      } else {
-        deps.out(
-          `Exported ${result.files.length} files to ${result.outDir} (${result.manifest.status})`,
-        );
-        for (const d of result.manifest.diagnostics) deps.err(d);
-      }
-      exitCode = result.manifest.status === "UNVERIFIED" ? 1 : 0;
-    });
+    .action(
+      async (
+        file: string,
+        opts: {
+          out: string;
+          checkAgainst?: string;
+          selfCheck: boolean;
+          json?: boolean;
+        },
+      ) => {
+        const bundle = await tryLoad(file);
+        if (!bundle) return;
+        const baseline = await readBaselineIfValid(file, bundle);
+        const result = await deps.exportSpec(bundle, {
+          outDir: opts.out,
+          baseline,
+          checkAgainst: opts.checkAgainst,
+          selfCheck: opts.selfCheck,
+        });
+        if (opts.json) {
+          deps.out(JSON.stringify(result, null, 2));
+        } else {
+          deps.out(
+            `Exported ${result.files.length} files to ${result.outDir} (${result.manifest.status})`,
+          );
+          for (const d of result.manifest.diagnostics) deps.err(d);
+        }
+        exitCode = result.manifest.status === "UNVERIFIED" ? 1 : 0;
+      },
+    );
 
   program
     .command("inspect")
@@ -338,7 +363,9 @@ export async function runCli(
       if (!bundle) return;
       const findings = audit(bundle);
       if (findings.length) {
-        deps.err(`Refused upload due to privacy audit findings: ${findings.join(", ")}`);
+        deps.err(
+          `Refused upload due to privacy audit findings: ${findings.join(", ")}`,
+        );
         exitCode = 1;
         return;
       }
@@ -365,8 +392,10 @@ export async function runCli(
             deleteToken?: string;
           };
           deps.out(`Uploaded bundle ${parsed.id ?? ""}`);
-          if (parsed.dashboardUrl) deps.out(`Dashboard: ${parsed.dashboardUrl}`);
-          if (parsed.deleteToken) deps.out(`Delete token (save now): ${parsed.deleteToken}`);
+          if (parsed.dashboardUrl)
+            deps.out(`Dashboard: ${parsed.dashboardUrl}`);
+          if (parsed.deleteToken)
+            deps.out(`Delete token (save now): ${parsed.deleteToken}`);
         }
         exitCode = 0;
       } catch (error) {

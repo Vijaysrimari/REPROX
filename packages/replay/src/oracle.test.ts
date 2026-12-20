@@ -50,12 +50,17 @@ describe("oracle signature matching and observation", () => {
   });
 
   test("requires all captured oracle parts and falls back to failedRequests only when needed", async () => {
-    const page = fakePage({ bodyText: "Cart Total: $NaN", targetText: "Total: $NaN" });
+    const page = fakePage({
+      bodyText: "Cart Total: $NaN",
+      targetText: "Total: $NaN",
+    });
 
     const domHit = await observe(
       page,
       {
-        failedRequests: [{ method: "POST", path: "/api/coupons/apply", status: 500 }],
+        failedRequests: [
+          { method: "POST", path: "/api/coupons/apply", status: 500 },
+        ],
         domAssertion: {
           locators: [{ strategy: "testid", value: "total" }],
           kind: "badText",
@@ -92,7 +97,9 @@ describe("oracle signature matching and observation", () => {
     const requestOnly = await observe(
       page,
       {
-        failedRequests: [{ method: "POST", path: "/api/coupons/apply", status: 500 }],
+        failedRequests: [
+          { method: "POST", path: "/api/coupons/apply", status: 500 },
+        ],
       },
       [],
       [{ method: "POST", path: "/api/coupons/apply", status: 500 }],

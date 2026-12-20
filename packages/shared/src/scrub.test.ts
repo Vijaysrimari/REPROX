@@ -12,9 +12,17 @@ describe("local scrubber", () => {
     expect(createScrubber().scrub("error " + key)).not.toContain(key);
   });
   test("masks nested sensitive values and email addresses used as map keys", () => {
-    const original = {tokens: ["nested-demo-value", {value:"second-demo-value"}], "fixture@demo.invalid": "ok"};
+    const original = {
+      tokens: ["nested-demo-value", { value: "second-demo-value" }],
+      "fixture@demo.invalid": "ok",
+    };
     const output = JSON.stringify(createScrubber().scrub(original));
-    for (const value of ["nested-demo-value", "second-demo-value", "fixture@demo.invalid"]) expect(output).not.toContain(value);
+    for (const value of [
+      "nested-demo-value",
+      "second-demo-value",
+      "fixture@demo.invalid",
+    ])
+      expect(output).not.toContain(value);
   });
   test("no seeded value survives serialization", () => {
     const recorder = createScrubber(new Uint8Array(32));

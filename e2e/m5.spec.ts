@@ -27,7 +27,10 @@ test("prunes golden bundles >=50%, exports standalone spec, and passes CLI workf
   );
   expect(prunedCheckout.baseline.status).toBe("REPRODUCED");
   const checked = await runBundle(prunedCheckout.bundle, {
-    browser, mode:"verify-stubbed", targetUrl:"http://127.0.0.1:4001", baseline:prunedCheckout.baseline
+    browser,
+    mode: "verify-stubbed",
+    targetUrl: "http://127.0.0.1:4001",
+    baseline: prunedCheckout.baseline,
   });
   expect(checked.status).toBe("VERIFIED_FIXED");
 
@@ -91,11 +94,7 @@ test("prunes golden bundles >=50%, exports standalone spec, and passes CLI workf
     ]);
     expect(inspectOut.stdout).toContain("Audit: clean");
 
-    const runOut = await runExec(process.execPath, [
-      cliBin,
-      "run",
-      bundlePath,
-    ]);
+    const runOut = await runExec(process.execPath, [cliBin, "run", bundlePath]);
     expect(runOut.stdout).toContain("REPRODUCED (3/3 hits)");
 
     const verifyFixed = await runExec(process.execPath, [

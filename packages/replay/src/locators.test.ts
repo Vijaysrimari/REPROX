@@ -85,7 +85,8 @@ describe("locator ladder", () => {
     const page = {
       getByTestId: () => ambiguous,
       getByRole: () => hidden,
-      locator: (sel: string) => (sel === "main > button" ? wrongCss : uniqueText),
+      locator: (sel: string) =>
+        sel === "main > button" ? wrongCss : uniqueText,
       getByText: () => uniqueText,
     } as unknown as Page;
 

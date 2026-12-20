@@ -39,7 +39,12 @@ function hydrateBaseline(
   dataDir: string,
   row: typeof runs.$inferSelect | undefined,
 ): RunResult | undefined {
-  if (!row || row.status !== "done" || row.verdict !== "REPRODUCED" || !row.perRunJson) {
+  if (
+    !row ||
+    row.status !== "done" ||
+    row.verdict !== "REPRODUCED" ||
+    !row.perRunJson
+  ) {
     return undefined;
   }
   const parsed = JSON.parse(row.perRunJson) as {
@@ -57,7 +62,9 @@ function hydrateBaseline(
     status: row.verdict as Status,
     bundleHash: parsed.bundleHash,
     perRun,
-    warnings: row.warningsJson ? (JSON.parse(row.warningsJson) as string[]) : [],
+    warnings: row.warningsJson
+      ? (JSON.parse(row.warningsJson) as string[])
+      : [],
     artifacts: [],
   };
 }
@@ -78,13 +85,22 @@ export async function registerBundleRoutes(
   const typed = app.withTypeProvider<ZodTypeProvider>();
 
   typed.addHook("preHandler", async (req, reply) => {
-    if (req.method !== "POST" || !req.routeOptions.url?.startsWith("/api/bundles/:id/")) return;
+    if (
+      req.method !== "POST" ||
+      !req.routeOptions.url?.startsWith("/api/bundles/:id/")
+    )
+      return;
     const { id } = req.params as { id: string };
-    const row = await deps.db.query.bundles.findFirst({ where: eq(bundles.id, id) });
-    if (!row || row.expiresAt <= Date.now()) return reply.code(404).send({error: "Bundle not found"});
+    const row = await deps.db.query.bundles.findFirst({
+      where: eq(bundles.id, id),
+    });
+    if (!row || row.expiresAt <= Date.now())
+      return reply.code(404).send({ error: "Bundle not found" });
     const token = req.headers["x-delete-token"];
     if (typeof token !== "string" || !tokensMatch(token, row.deleteTokenHash)) {
-      return reply.code(403).send({error: "This action requires the management token returned at upload."});
+      return reply.code(403).send({
+        error: "This action requires the management token returned at upload.",
+      });
     }
   });
 
@@ -134,38 +150,44 @@ export async function registerBundleRoutes(
       const baselineRunId = randomId("run");
 
       try {
-        deps.db.transaction(tx => {
-          tx.insert(bundles).values({
-            id,
-            title: bundleTitle(bundle.meta.url),
-            url: bundle.meta.url,
-            createdAt: now,
-            expiresAt,
-            redactionCount: bundle.meta.redactionCount,
-            stepsOriginal: bundle.actions.length,
-            stepsPruned: null,
-            path,
-            baselineRunId,
-            shareTokenHash: hashToken(shareToken),
-            deleteTokenHash: hashToken(deleteToken),
-          }).run();
+        deps.db.transaction((tx) => {
+          tx.insert(bundles)
+            .values({
+              id,
+              title: bundleTitle(bundle.meta.url),
+              url: bundle.meta.url,
+              createdAt: now,
+              expiresAt,
+              redactionCount: bundle.meta.redactionCount,
+              stepsOriginal: bundle.actions.length,
+              stepsPruned: null,
+              path,
+              baselineRunId,
+              shareTokenHash: hashToken(shareToken),
+              deleteTokenHash: hashToken(deleteToken),
+            })
+            .run();
 
-          tx.insert(shareLinks).values({
-            tokenHash: hashToken(shareToken),
-            bundleId: id,
-            expiresAt,
-          }).run();
+          tx.insert(shareLinks)
+            .values({
+              tokenHash: hashToken(shareToken),
+              bundleId: id,
+              expiresAt,
+            })
+            .run();
 
-          tx.insert(runs).values({
-            id: baselineRunId,
-            bundleId: id,
-            mode: "reproduce",
-            targetUrl: null,
-            status: "queued",
-          }).run();
+          tx.insert(runs)
+            .values({
+              id: baselineRunId,
+              bundleId: id,
+              mode: "reproduce",
+              targetUrl: null,
+              status: "queued",
+            })
+            .run();
         });
       } catch (error) {
-        await rm(path, {force:true});
+        await rm(path, { force: true });
         throw error;
       }
       if (deps.enqueueBaseline) {
@@ -191,9 +213,13 @@ export async function registerBundleRoutes(
 
   typed.get("/api/bundles", async (req) => {
     const supplied = req.headers["x-reprobox-recent"];
-    const ids = typeof supplied === "string"
-      ? supplied.split(",").slice(0, 25).filter(id => /^bnd_[A-Za-z0-9_-]{12}$/.test(id))
-      : [];
+    const ids =
+      typeof supplied === "string"
+        ? supplied
+            .split(",")
+            .slice(0, 25)
+            .filter((id) => /^bnd_[A-Za-z0-9_-]{12}$/.test(id))
+        : [];
     if (!ids.length) return [];
     const rows = await deps.db
       .select()
@@ -239,9 +265,11 @@ export async function registerBundleRoutes(
 
     let cachedSummary: unknown = null;
     try {
-      cachedSummary = AiSummary.parse(JSON.parse(
-        await readFile(summaryFilePath(deps.dataDir, row.id), "utf8"),
-      ));
+      cachedSummary = AiSummary.parse(
+        JSON.parse(
+          await readFile(summaryFilePath(deps.dataDir, row.id), "utf8"),
+        ),
+      );
     } catch {
       cachedSummary = null;
     }
@@ -304,7 +332,9 @@ export async function registerBundleRoutes(
         where: eq(shareLinks.tokenHash, hashToken(req.params.token)),
       });
       if (!link || link.expiresAt < Date.now()) {
-        return reply.code(404).send({ error: "Share link not found or expired" });
+        return reply
+          .code(404)
+          .send({ error: "Share link not found or expired" });
       }
       const row = await deps.db.query.bundles.findFirst({
         where: eq(bundles.id, link.bundleId),
@@ -335,8 +365,7 @@ export async function registerBundleRoutes(
         ? authHeader.slice(7).trim()
         : undefined;
       const token =
-        (req.headers["x-delete-token"] as string | undefined) ??
-        bearer;
+        (req.headers["x-delete-token"] as string | undefined) ?? bearer;
 
       if (!token || !tokensMatch(token, row.deleteTokenHash)) {
         return reply.code(403).send({ error: "Invalid delete token" });
@@ -564,7 +593,9 @@ export async function registerBundleRoutes(
         where: eq(shareLinks.tokenHash, hashToken(req.params.token)),
       });
       if (!link || link.expiresAt < Date.now()) {
-        return reply.code(404).send({ error: "Share link not found or expired" });
+        return reply
+          .code(404)
+          .send({ error: "Share link not found or expired" });
       }
       const row = await deps.db.query.bundles.findFirst({
         where: eq(bundles.id, link.bundleId),
@@ -600,10 +631,7 @@ export async function registerBundleRoutes(
       const raw = await readFile(row.path);
       return reply
         .header("Content-Type", "application/json")
-        .header(
-          "Content-Disposition",
-          `attachment; filename="${row.id}.repro"`,
-        )
+        .header("Content-Disposition", `attachment; filename="${row.id}.repro"`)
         .send(raw);
     },
   );
@@ -625,14 +653,21 @@ export async function registerBundleRoutes(
       }
       const cachePath = summaryFilePath(deps.dataDir, row.id);
       try {
-        const cached = AiSummary.parse(JSON.parse(await readFile(cachePath, "utf8")));
+        const cached = AiSummary.parse(
+          JSON.parse(await readFile(cachePath, "utf8")),
+        );
         return { available: true, cached: true, summary: cached };
       } catch {
         /* Cache miss */
       }
 
       if (!isGeminiEnabled()) {
-        return { available: false, cached: false, summary: null, reason: "disabled" };
+        return {
+          available: false,
+          cached: false,
+          summary: null,
+          reason: "disabled",
+        };
       }
 
       const bundle = await readBundleFile(row.path);

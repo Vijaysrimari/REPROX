@@ -1,4 +1,9 @@
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import {
+  createServer,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse,
+} from "node:http";
 import { pathToFileURL } from "node:url";
 
 export type BugLabVariant = "buggy" | "fixed";
@@ -9,7 +14,12 @@ export interface BugLabServers {
   close: () => Promise<void>;
 }
 
-function layout(variant: BugLabVariant, title: string, body: string, headExtra = ""): string {
+function layout(
+  variant: BugLabVariant,
+  title: string,
+  body: string,
+  headExtra = "",
+): string {
   const badgeColor = variant === "buggy" ? "#b91c1c" : "#15803d";
   return `<!doctype html>
 <html lang="en" data-variant="${variant}">
@@ -45,12 +55,24 @@ function layout(variant: BugLabVariant, title: string, body: string, headExtra =
 
 function renderIndex(variant: BugLabVariant): string {
   const cases = [
-    ["promise-crash", "1. Unhandled Promise Rejection + fetch 500 + Secret Scrubbing + Checkbox"],
-    ["console-ssr", "2. console.error + Double-Click + Enter Key + SSR (__NEXT_DATA__)"],
+    [
+      "promise-crash",
+      "1. Unhandled Promise Rejection + fetch 500 + Secret Scrubbing + Checkbox",
+    ],
+    [
+      "console-ssr",
+      "2. console.error + Double-Click + Enter Key + SSR (__NEXT_DATA__)",
+    ],
     ["xhr-503", "3. XHR HTTP 503 Only (failedRequests oracle + Verify-Live)"],
-    ["shadow-mark", "4. Open Shadow DOM + Masked Input + Silent Wrong Text (Mark as wrong + Prune)"],
+    [
+      "shadow-mark",
+      "4. Open Shadow DOM + Masked Input + Silent Wrong Text (Mark as wrong + Prune)",
+    ],
     ["iframe-crash", "5. Same-Origin iframe Crash + Blank Body"],
-    ["unreplayable-blank", "6. Unreplayable SSE/Beacon Detection + Blank Element (Mark as wrong)"],
+    [
+      "unreplayable-blank",
+      "6. Unreplayable SSE/Beacon Detection + Blank Element (Mark as wrong)",
+    ],
   ];
   const links = cases
     .map(
@@ -69,7 +91,10 @@ function renderIndex(variant: BugLabVariant): string {
   );
 }
 
-function renderCase(variant: BugLabVariant, slug: string): { html: string } | null {
+function renderCase(
+  variant: BugLabVariant,
+  slug: string,
+): { html: string } | null {
   switch (slug) {
     case "promise-crash":
       return {
@@ -293,8 +318,12 @@ async function handleRequest(
     res.end(renderIndex(variant));
     return;
   }
-  if (req.method === "GET" && (path.startsWith("/case/") || path === "/iframe-child")) {
-    const slug = path === "/iframe-child" ? "iframe-child" : path.slice("/case/".length);
+  if (
+    req.method === "GET" &&
+    (path.startsWith("/case/") || path === "/iframe-child")
+  ) {
+    const slug =
+      path === "/iframe-child" ? "iframe-child" : path.slice("/case/".length);
     const page = renderCase(variant, slug);
     if (!page) {
       res.writeHead(404, { "Content-Type": "text/plain" });
@@ -307,7 +336,9 @@ async function handleRequest(
   }
   if (req.method === "POST" && path === "/api/pay") {
     await readBody(req);
-    res.writeHead(variant === "buggy" ? 500 : 200, { "Content-Type": "application/json" });
+    res.writeHead(variant === "buggy" ? 500 : 200, {
+      "Content-Type": "application/json",
+    });
     res.end(
       variant === "buggy"
         ? JSON.stringify({ error: "GatewayTimeout" })
@@ -317,7 +348,9 @@ async function handleRequest(
   }
   if (req.method === "POST" && path === "/api/sync") {
     await readBody(req);
-    res.writeHead(variant === "buggy" ? 503 : 200, { "Content-Type": "application/json" });
+    res.writeHead(variant === "buggy" ? 503 : 200, {
+      "Content-Type": "application/json",
+    });
     res.end(
       variant === "buggy"
         ? JSON.stringify({ error: "BackendUnavailable" })
@@ -360,9 +393,16 @@ function listen(server: Server, host: string, port: number): Promise<string> {
   });
 }
 
-export async function startBugLab(ports?: { buggy: number; fixed: number }): Promise<BugLabServers> {
-  const buggyServer = createServer((req, res) => void handleRequest("buggy", req, res));
-  const fixedServer = createServer((req, res) => void handleRequest("fixed", req, res));
+export async function startBugLab(ports?: {
+  buggy: number;
+  fixed: number;
+}): Promise<BugLabServers> {
+  const buggyServer = createServer(
+    (req, res) => void handleRequest("buggy", req, res),
+  );
+  const fixedServer = createServer(
+    (req, res) => void handleRequest("fixed", req, res),
+  );
   const buggyUrl = await listen(buggyServer, "127.0.0.1", ports?.buggy ?? 0);
   const fixedUrl = await listen(fixedServer, "127.0.0.1", ports?.fixed ?? 0);
 
@@ -378,10 +418,13 @@ export async function startBugLab(ports?: { buggy: number; fixed: number }): Pro
   };
 }
 
-const isEntry = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+const isEntry =
+  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isEntry) {
   const lab = await startBugLab({ buggy: 4050, fixed: 4051 });
-  console.log(`ReproBox Bug Lab running:\n  Buggy: ${lab.buggyUrl}\n  Fixed: ${lab.fixedUrl}`);
+  console.log(
+    `ReproBox Bug Lab running:\n  Buggy: ${lab.buggyUrl}\n  Fixed: ${lab.fixedUrl}`,
+  );
   const shutdown = () => {
     void lab.close().then(() => process.exit(0));
   };

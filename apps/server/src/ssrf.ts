@@ -107,7 +107,10 @@ function isBlockedIpv4Int(v4: number): boolean {
 }
 
 export function isBlockedIp(raw: string): boolean {
-  const ip = raw.replace(/^\[|\]$/g, "").split("%")[0].toLowerCase();
+  const ip = raw
+    .replace(/^\[|\]$/g, "")
+    .split("%")[0]
+    .toLowerCase();
   const family = isIP(ip);
   if (family === 4) {
     const v4 = ipv4ToInt(ip);
@@ -174,7 +177,10 @@ export async function assertSafeUrl(
     throw new Error(`Blocked cloud metadata host: ${hostname}`);
   }
 
-  if (!allowPrivate && (hostname === "localhost" || hostname.endsWith(".localhost"))) {
+  if (
+    !allowPrivate &&
+    (hostname === "localhost" || hostname.endsWith(".localhost"))
+  ) {
     throw new Error(`Blocked loopback host: ${hostname}`);
   }
 
@@ -200,7 +206,9 @@ export async function assertSafeUrl(
 
   for (const record of records) {
     if (isMetadataIp(record.address)) {
-      throw new Error(`Blocked cloud metadata DNS resolution: ${record.address}`);
+      throw new Error(
+        `Blocked cloud metadata DNS resolution: ${record.address}`,
+      );
     }
     if (!allowPrivate && isBlockedIp(record.address)) {
       throw new Error(

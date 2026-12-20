@@ -99,8 +99,8 @@ export function RunDetailPage() {
             )}
             {run.pruneReport && (
               <p className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                Pruned: {run.pruneReport.before} → {run.pruneReport.after} steps (
-                {run.pruneReport.replays} trial replays)
+                Pruned: {run.pruneReport.before} → {run.pruneReport.after} steps
+                ({run.pruneReport.replays} trial replays)
               </p>
             )}
             {run.error && (
@@ -150,7 +150,8 @@ export function RunDetailPage() {
                   <div>Steps completed: {item.stepsCompleted}</div>
                   <div>Duration: {item.durationMs}ms</div>
                   <div>
-                    Oracle parts: sig={String(item.oracleParts.signature)} · dom=
+                    Oracle parts: sig={String(item.oracleParts.signature)} ·
+                    dom=
                     {String(item.oracleParts.dom)} · req=
                     {String(item.oracleParts.requests)}
                   </div>

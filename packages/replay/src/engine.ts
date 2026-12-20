@@ -39,10 +39,8 @@ function target(original: string, recorded: string, patched?: string): string {
   const url = webUrl(original);
   const source = webUrl(recorded);
   if (patched && source.origin === url.origin) {
-    return new URL(
-      url.pathname + url.search + url.hash,
-      webUrl(patched).origin,
-    ).href;
+    return new URL(url.pathname + url.search + url.hash, webUrl(patched).origin)
+      .href;
   }
   return url.href;
 }
@@ -206,23 +204,43 @@ async function replay(
     // authorize each destination before connecting, including after redirects.
     const forward = async (route: Route) => {
       if (!options.guardUrl) return route.continue();
-      const response = await route.fetch({maxRedirects: 0, timeout: options.timeouts?.navigation ?? 15000});
+      const response = await route.fetch({
+        maxRedirects: 0,
+        timeout: options.timeouts?.navigation ?? 15000,
+      });
       try {
-        if ([301,302,303,307,308].includes(response.status()) && response.headers().location) {
-          const next = new URL(response.headers().location, route.request().url());
+        if (
+          [301, 302, 303, 307, 308].includes(response.status()) &&
+          response.headers().location
+        ) {
+          const next = new URL(
+            response.headers().location,
+            route.request().url(),
+          );
           await options.guardUrl(next.href);
-          if (route.request().isNavigationRequest() && /\/login(?:\/|$)/i.test(next.pathname)) {
+          if (
+            route.request().isNavigationRequest() &&
+            /\/login(?:\/|$)/i.test(next.pathname)
+          ) {
             authDocument = true;
-            await route.fulfill({status:401,contentType:"text/plain",body:"Sign-in required"});
+            await route.fulfill({
+              status: 401,
+              contentType: "text/plain",
+              body: "Sign-in required",
+            });
             return;
           }
-          throw new Error("Hosted replay requires the final destination URL for redirects");
+          throw new Error(
+            "Hosted replay requires the final destination URL for redirects",
+          );
         }
-        await route.fulfill({response});
-      } finally { await response.dispose(); }
+        await route.fulfill({ response });
+      } finally {
+        await response.dispose();
+      }
     };
     if (options.guardUrl) {
-      await context.routeWebSocket("**/*", socket => {
+      await context.routeWebSocket("**/*", (socket) => {
         result.warnings.push("Hosted replay blocked an unsupported WebSocket");
         socket.close();
       });
@@ -268,11 +286,7 @@ async function replay(
           await forward(route);
           return;
         }
-        const stub = await seq.take(
-          request.method(),
-          url,
-          request.postData(),
-        );
+        const stub = await seq.take(request.method(), url, request.postData());
         if (!stub) {
           result.unmatchedRequests.push(request.method() + " " + to.pathname);
           await route.abort();
@@ -289,8 +303,14 @@ async function replay(
         if (options.preserveTiming !== false) {
           await pause(Math.min(1500, Math.max(0, stub.latencyMs)));
         }
-        if (options.guardUrl && [301,302,303,307,308].includes(stub.status) && Object.keys(headers).some(key=>key.toLowerCase()==="location")) {
-          throw new Error("Recorded redirect cannot be served in hosted replay");
+        if (
+          options.guardUrl &&
+          [301, 302, 303, 307, 308].includes(stub.status) &&
+          Object.keys(headers).some((key) => key.toLowerCase() === "location")
+        ) {
+          throw new Error(
+            "Recorded redirect cannot be served in hosted replay",
+          );
         }
         await route.fulfill({
           status: stub.status,
@@ -365,9 +385,7 @@ async function replay(
     const stopId =
       bundle.failureOracle.failurePointActionId ?? bundle.actions.at(-1)!.id;
     let reachedStop = false;
-    let lastObs:
-      | Awaited<ReturnType<typeof observe>>
-      | undefined;
+    let lastObs: Awaited<ReturnType<typeof observe>> | undefined;
 
     for (const [idx, action] of bundle.actions.entries()) {
       result.failedStepId = action.id;
@@ -437,7 +455,10 @@ async function replay(
           result.failedRequests,
         ),
       );
-      if (options.mode !== "reproduce" && (!reachedStop || result.unmatchedRequests.length)) {
+      if (
+        options.mode !== "reproduce" &&
+        (!reachedStop || result.unmatchedRequests.length)
+      ) {
         result.issue = "INFRA_ERROR";
       }
     }

@@ -26,7 +26,8 @@ export function BeforeAfterPanel({
         <div>
           <h2 className="text-base font-semibold">Before / After Comparison</h2>
           <p className="text-xs text-slate-600 dark:text-slate-400">
-            Baseline failure point vs. patched target observation window ({verdict ?? "pending"})
+            Baseline failure point vs. patched target observation window (
+            {verdict ?? "pending"})
           </p>
         </div>
         {diff && (
@@ -77,7 +78,10 @@ export function BeforeAfterPanel({
       </div>
 
       <div className="mt-3 flex items-center gap-3">
-        <label className="text-xs font-medium text-slate-600 dark:text-slate-400" htmlFor="split-slider">
+        <label
+          className="text-xs font-medium text-slate-600 dark:text-slate-400"
+          htmlFor="split-slider"
+        >
           Split: {split}%
         </label>
         <input

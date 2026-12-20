@@ -71,7 +71,12 @@ export interface RunDetailResponse {
   verdict: Status | null;
   bundleHash: string | null;
   perRun: PerRunItem[];
-  pruneReport?: { before: number; after: number; replays: number; durationMs: number } | null;
+  pruneReport?: {
+    before: number;
+    after: number;
+    replays: number;
+    durationMs: number;
+  } | null;
   warnings: string[];
   artifacts: ArtifactItem[];
   startedAt: number | null;
@@ -95,21 +100,28 @@ export function getRecentIds(): string[] {
   try {
     const raw = localStorage.getItem(RECENT_KEY);
     const ids: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string").slice(0, 25) : [];
+    return Array.isArray(ids)
+      ? ids.filter((id): id is string => typeof id === "string").slice(0, 25)
+      : [];
   } catch {
     return [];
   }
 }
 
-export function saveRecentBundle(id: string, tokens?: { shareToken?: string; deleteToken?: string }): void {
+export function saveRecentBundle(
+  id: string,
+  tokens?: { shareToken?: string; deleteToken?: string },
+): void {
   try {
     const prev = getRecentIds().filter((item) => item !== id);
-    localStorage.setItem(RECENT_KEY, JSON.stringify([id, ...prev].slice(0, 25)));
+    localStorage.setItem(
+      RECENT_KEY,
+      JSON.stringify([id, ...prev].slice(0, 25)),
+    );
     if (tokens) {
-      const map = JSON.parse(localStorage.getItem(TOKENS_KEY) ?? "{}") as Record<
-        string,
-        { shareToken?: string; deleteToken?: string }
-      >;
+      const map = JSON.parse(
+        localStorage.getItem(TOKENS_KEY) ?? "{}",
+      ) as Record<string, { shareToken?: string; deleteToken?: string }>;
       map[id] = { ...map[id], ...tokens };
       localStorage.setItem(TOKENS_KEY, JSON.stringify(map));
     }
@@ -118,7 +130,10 @@ export function saveRecentBundle(id: string, tokens?: { shareToken?: string; del
   }
 }
 
-export function getStoredTokens(id: string): { shareToken?: string; deleteToken?: string } {
+export function getStoredTokens(id: string): {
+  shareToken?: string;
+  deleteToken?: string;
+} {
   try {
     const map = JSON.parse(localStorage.getItem(TOKENS_KEY) ?? "{}") as Record<
       string,
@@ -146,7 +161,9 @@ async function jsonFetch<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 function managementHeaders(id: string): Record<string, string> {
-  const token = getStoredTokens(id).deleteToken ?? window.prompt("Enter the management (delete) token from your upload");
+  const token =
+    getStoredTokens(id).deleteToken ??
+    window.prompt("Enter the management (delete) token from your upload");
   if (!token) throw new Error("Management token required");
   return { "x-delete-token": token };
 }
@@ -232,8 +249,12 @@ async function generateSummary(id: string, token: string) {
 }
 
 export const api = {
-  listBundles: (ids: string[]) => jsonFetch<BundleSummaryRow[]>("/api/bundles", {headers: {"x-reprobox-recent": ids.join(",")}}),
-  getBundle: (id: string) => jsonFetch<BundleDetailResponse>(`/api/bundles/${id}`),
+  listBundles: (ids: string[]) =>
+    jsonFetch<BundleSummaryRow[]>("/api/bundles", {
+      headers: { "x-reprobox-recent": ids.join(",") },
+    }),
+  getBundle: (id: string) =>
+    jsonFetch<BundleDetailResponse>(`/api/bundles/${id}`),
   getSharedBundle: (token: string) =>
     jsonFetch<BundleDetailResponse>(`/api/share/${token}`),
   uploadBundle: (rawJson: string) =>
@@ -262,7 +283,8 @@ export const api = {
     }),
   startPrune: (id: string) =>
     jsonFetch<{ runId: string }>(`/api/bundles/${id}/prune`, {
-      method: "POST", headers: managementHeaders(id),
+      method: "POST",
+      headers: managementHeaders(id),
     }),
   getRun: (runId: string) => jsonFetch<RunDetailResponse>(`/api/runs/${runId}`),
   getSpecPreview: (id: string, shareToken?: string) =>

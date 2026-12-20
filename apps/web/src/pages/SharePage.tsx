@@ -23,7 +23,10 @@ export function SharePage() {
   if (query.isError || !query.data) {
     return (
       <div className="space-y-3 rounded-xl border border-rose-300 bg-rose-50 p-6 text-sm text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
-        <p>Shared bundle unavailable: {(query.error as Error)?.message ?? "Expired or invalid token"}</p>
+        <p>
+          Shared bundle unavailable:{" "}
+          {(query.error as Error)?.message ?? "Expired or invalid token"}
+        </p>
         <Link to="/" className="inline-block underline">
           Upload a new bundle
         </Link>

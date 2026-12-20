@@ -1,7 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { audit } from "../packages/shared/src/index.js";
 import { recordWithExtension } from "./record-extension.js";
-import { exportSpec, pruneBundle, runBundle } from "../packages/replay/src/index.js";
+import {
+  exportSpec,
+  pruneBundle,
+  runBundle,
+} from "../packages/replay/src/index.js";
 import { startBugLab, type BugLabServers } from "./bug-lab-server.js";
 
 test.use({ trace: "off" });
@@ -76,13 +80,17 @@ test.describe("pre-deployment all v1 bug classes", () => {
         const input = tab.getByTestId("rename-input");
         await input.fill("Field Tester");
         await input.press("Enter");
-        await expect(tab.getByTestId("rename-status")).toHaveText("Save failed");
+        await expect(tab.getByTestId("rename-status")).toHaveText(
+          "Save failed",
+        );
       },
     );
 
     expect(bundle.document.ssrHint).toBe(true);
     expect(bundle.actions.some((a) => a.type === "dblclick")).toBe(true);
-    expect(bundle.actions.some((a) => a.type === "press" && a.key === "Enter")).toBe(true);
+    expect(
+      bundle.actions.some((a) => a.type === "press" && a.key === "Enter"),
+    ).toBe(true);
     expect(bundle.failureOracle.signature).toContain("SaveProfileError");
     expect(raw).not.toContain("ghp_1234567890abcdefghijklmnop");
 
@@ -109,7 +117,9 @@ test.describe("pre-deployment all v1 bug classes", () => {
       info.outputPath("xhr-503.repro"),
       async (tab) => {
         await tab.getByTestId("sync-btn").click();
-        await expect(tab.getByTestId("sync-status")).toHaveText("Sync HTTP 503");
+        await expect(tab.getByTestId("sync-status")).toHaveText(
+          "Sync HTTP 503",
+        );
       },
     );
 
@@ -118,7 +128,9 @@ test.describe("pre-deployment all v1 bug classes", () => {
     expect(bundle.failureOracle.signature).toBeUndefined();
     expect(bundle.failureOracle.domAssertion).toBeUndefined();
     expect(bundle.failureOracle.failedRequests).toEqual(
-      expect.arrayContaining([{ method: "POST", path: "/api/sync", status: 503 }]),
+      expect.arrayContaining([
+        { method: "POST", path: "/api/sync", status: 503 },
+      ]),
     );
 
     const base = await runBundle(bundle, { mode: "reproduce", browser });
@@ -156,9 +168,13 @@ test.describe("pre-deployment all v1 bug classes", () => {
       },
     );
 
-    expect(bundle.actions.some((a) => (a.shadowPath ?? []).includes("promo-widget"))).toBe(true);
+    expect(
+      bundle.actions.some((a) => (a.shadowPath ?? []).includes("promo-widget")),
+    ).toBe(true);
     expect(bundle.failureOracle.domAssertion?.kind).toBe("badText");
-    expect(bundle.failureOracle.domAssertion?.observedText).toBe("Promo result: NaN% off");
+    expect(bundle.failureOracle.domAssertion?.observedText).toBe(
+      "Promo result: NaN% off",
+    );
 
     const base = await runBundle(bundle, { mode: "reproduce", browser });
     expect(base.status).toBe("REPRODUCED");
@@ -201,7 +217,9 @@ test.describe("pre-deployment all v1 bug classes", () => {
       },
     );
 
-    const framedAction = bundle.actions.find((a) => (a.frame?.chain.length ?? 0) > 0);
+    const framedAction = bundle.actions.find(
+      (a) => (a.frame?.chain.length ?? 0) > 0,
+    );
     expect(framedAction?.frame?.supported).toBe(true);
     expect(bundle.failureOracle.signature).toContain("IframeRenderCrash");
 

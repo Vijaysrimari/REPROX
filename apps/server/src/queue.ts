@@ -37,7 +37,12 @@ export interface QueueConfig {
 }
 
 export type RunEvent =
-  | { type: "status"; status: string; verdict?: string | null; error?: string | null }
+  | {
+      type: "status";
+      status: string;
+      verdict?: string | null;
+      error?: string | null;
+    }
   | { type: "progress"; step: number; total: number }
   | { type: "done"; status: string; verdict: string | null }
   | { type: "error"; error: string };
@@ -55,7 +60,11 @@ export class JobQueue {
   private readonly events = new EventEmitter();
   private readonly minFreeRamMb: number;
   private readonly allowPrivateTargets: boolean;
-  private readonly timeouts: { reproduce: number; verify: number; prune: number };
+  private readonly timeouts: {
+    reproduce: number;
+    verify: number;
+    prune: number;
+  };
   private browser: Browser | undefined;
   private browserLaunch: Promise<Browser> | undefined;
 
@@ -65,12 +74,16 @@ export class JobQueue {
   ) {
     const concurrency = Math.max(
       1,
-      Math.min(2, config.concurrency ?? (Number(process.env.MAX_CONCURRENCY) || 1)),
+      Math.min(
+        2,
+        config.concurrency ?? (Number(process.env.MAX_CONCURRENCY) || 1),
+      ),
     );
     this.queue = new PQueue({ concurrency });
     this.minFreeRamMb = config.minFreeRamMb ?? 700;
     this.allowPrivateTargets =
-      config.allowPrivateTargets ?? process.env.ALLOW_PRIVATE_TARGETS === "true";
+      config.allowPrivateTargets ??
+      process.env.ALLOW_PRIVATE_TARGETS === "true";
     this.timeouts = {
       reproduce: config.timeouts?.reproduce ?? 90_000,
       verify: config.timeouts?.verify ?? 120_000,
@@ -130,10 +143,7 @@ export class JobQueue {
     await b?.close().catch(() => {});
   }
 
-  private async withTimeout<T>(
-    ms: number,
-    fn: () => Promise<T>,
-  ): Promise<T> {
+  private async withTimeout<T>(ms: number, fn: () => Promise<T>): Promise<T> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       return await Promise.race([
@@ -160,8 +170,15 @@ export class JobQueue {
     baseline?: RunResult;
   }): void {
     this.assertCapacity();
-    const { runId, bundleId, mode, targetUrl, runs: count, stubPrefixes, baseline } =
-      params;
+    const {
+      runId,
+      bundleId,
+      mode,
+      targetUrl,
+      runs: count,
+      stubPrefixes,
+      baseline,
+    } = params;
 
     void this.queue.add(async () => {
       const startedAt = Date.now();
@@ -214,7 +231,9 @@ export class JobQueue {
 
         const sanitizedPerRun = result.perRun.map((r) => ({
           ...r,
-          artifacts: r.artifacts.map((p) => relative(dir, p).replace(/\\/g, "/")),
+          artifacts: r.artifacts.map((p) =>
+            relative(dir, p).replace(/\\/g, "/"),
+          ),
           failureScreenshot: r.failureScreenshot
             ? relative(dir, r.failureScreenshot).replace(/\\/g, "/")
             : undefined,
@@ -288,9 +307,12 @@ export class JobQueue {
         });
 
         const dir = runArtifactsDir(this.config.dataDir, runId);
-        await rm(join(this.config.dataDir, "bundles", `${bundleId}.summary.json`), {
-          force: true,
-        });
+        await rm(
+          join(this.config.dataDir, "bundles", `${bundleId}.summary.json`),
+          {
+            force: true,
+          },
+        );
 
         const baselineDir = runArtifactsDir(this.config.dataDir, runId);
         const baselineRun = await this.withTimeout(
@@ -310,7 +332,8 @@ export class JobQueue {
           },
         );
 
-        if (baselineRun.status !== "REPRODUCED") throw new Error("Pruned bundle failed its final reproduction check");
+        if (baselineRun.status !== "REPRODUCED")
+          throw new Error("Pruned bundle failed its final reproduction check");
         for (const filePath of [...new Set(baselineRun.artifacts)]) {
           const rel = relative(dir, filePath).replace(/\\/g, "/");
           await this.db.insert(artifacts).values({
@@ -324,7 +347,9 @@ export class JobQueue {
 
         const sanitizedPerRun = baselineRun.perRun.map((r) => ({
           ...r,
-          artifacts: r.artifacts.map((p) => relative(dir, p).replace(/\\/g, "/")),
+          artifacts: r.artifacts.map((p) =>
+            relative(dir, p).replace(/\\/g, "/"),
+          ),
           failureScreenshot: r.failureScreenshot
             ? relative(dir, r.failureScreenshot).replace(/\\/g, "/")
             : undefined,

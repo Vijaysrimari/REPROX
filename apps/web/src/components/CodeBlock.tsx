@@ -45,7 +45,11 @@ export function CodeBlock({
           }}
           className="inline-flex items-center gap-1 rounded px-2 py-0.5 hover:bg-slate-200 dark:hover:bg-slate-800"
         >
-          {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+          {copied ? (
+            <Check className="h-3.5 w-3.5" />
+          ) : (
+            <Copy className="h-3.5 w-3.5" />
+          )}
           {copied ? "Copied" : "Copy"}
         </button>
       </div>

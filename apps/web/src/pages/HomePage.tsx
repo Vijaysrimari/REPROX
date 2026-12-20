@@ -26,7 +26,9 @@ export function HomePage() {
   const navigate = useNavigate();
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [dialogKind, setDialogKind] = useState<"upload" | "guide" | "extension">("upload");
+  const [dialogKind, setDialogKind] = useState<
+    "upload" | "guide" | "extension"
+  >("upload");
   const home = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!("IntersectionObserver" in window)) return;
@@ -242,7 +244,8 @@ export function HomePage() {
               <li>
                 <strong>Download and unzip</strong>{" "}
                 <code>reprobox-extension.zip</code>. It is pre-configured to
-                talk to this ReproBox server (<code>{window.location.origin}</code>).
+                talk to this ReproBox server (
+                <code>{window.location.origin}</code>).
               </li>
               <li>
                 <strong>Enable in Chrome.</strong> Open{" "}

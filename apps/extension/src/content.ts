@@ -34,7 +34,8 @@ async function attach() {
   const lifetime = new AbortController(),
     options = { capture: true, signal: lifetime.signal };
   const port = chrome.runtime.connect({ name: "recording" });
-  let active = true, count = session.count ?? 0;
+  let active = true,
+    count = session.count ?? 0;
   let toolbar: ReturnType<typeof mountToolbar> | undefined;
   const bridgeKey = crypto.getRandomValues(new Uint8Array(32));
   const pending = new Set<Promise<unknown>>();
@@ -66,8 +67,14 @@ async function attach() {
         while (element) {
           const tag = element.localName;
           const parent: Element | null = element.parentElement;
-          const peers = parent ? Array.from(parent.children).filter(child => child.localName === tag) : [element];
-          segments.unshift(tag + ":nth-of-type(" + (peers.indexOf(element) + 1) + ")");
+          const peers = parent
+            ? Array.from(parent.children).filter(
+                (child) => child.localName === tag,
+              )
+            : [element];
+          segments.unshift(
+            tag + ":nth-of-type(" + (peers.indexOf(element) + 1) + ")",
+          );
           element = parent;
         }
         frame.chain.unshift(segments.join(" > "));
@@ -140,8 +147,7 @@ async function attach() {
     options,
   );
   state(btoa(String.fromCharCode(...bridgeKey)));
-  const inside = (e: Event) =>
-    e.isTrusted && !toolbar?.contains(e);
+  const inside = (e: Event) => e.isTrusted && !toolbar?.contains(e);
   for (const event of [
     "click",
     "dblclick",
@@ -227,7 +233,11 @@ async function attach() {
       });
     };
     if (document.documentElement) show();
-    else document.addEventListener("DOMContentLoaded", show, { once: true, signal: lifetime.signal });
+    else
+      document.addEventListener("DOMContentLoaded", show, {
+        once: true,
+        signal: lifetime.signal,
+      });
     const snapshot = async (r: Recorder) => {
       let html: string | null = null;
       try {

@@ -1,5 +1,8 @@
 import type { Page } from "playwright";
-import { normalizeSignature, type ReproBundle } from "../../shared/src/index.js";
+import {
+  normalizeSignature,
+  type ReproBundle,
+} from "../../shared/src/index.js";
 import { asLocator } from "./locators.js";
 import type { Observation, PerRun } from "./types.js";
 
@@ -34,7 +37,8 @@ export async function observe(
       const el = asLocator(page, tier);
       if ((await el.count()) !== 1 || !(await el.isVisible())) continue;
       const text = (await el.innerText()).trim();
-      dom = assertion.kind === "blank" ? !text : text === assertion.observedText;
+      dom =
+        assertion.kind === "blank" ? !text : text === assertion.observedText;
       break;
     }
   }

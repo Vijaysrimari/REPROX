@@ -130,9 +130,9 @@ describe("server security, fuzzing, and lifecycle", () => {
   });
 
   test("healthz responds and depth parser rejects deeply nested JSON", async () => {
-    expect(() => parseJsonBounded('{"a":'.repeat(80) + "1" + "}".repeat(80))).toThrow(
-      /depth/i,
-    );
+    expect(() =>
+      parseJsonBounded('{"a":'.repeat(80) + "1" + "}".repeat(80)),
+    ).toThrow(/depth/i);
     const { app } = await setupTestApp();
     const res = await app.inject({ method: "GET", url: "/healthz" });
     expect(res.statusCode).toBe(200);
@@ -229,19 +229,28 @@ describe("server security, fuzzing, and lifecycle", () => {
     expect(shared.statusCode).toBe(200);
     expect(shared.json().readOnly).toBe(true);
 
-    expect((await app.inject({url: "/api/bundles"})).json()).toEqual([]);
-    const recent = await app.inject({url: "/api/bundles", headers: {"x-reprobox-recent": created.id}});
-    expect(recent.json().map((item: {id:string}) => item.id)).toEqual([created.id]);
+    expect((await app.inject({ url: "/api/bundles" })).json()).toEqual([]);
+    const recent = await app.inject({
+      url: "/api/bundles",
+      headers: { "x-reprobox-recent": created.id },
+    });
+    expect(recent.json().map((item: { id: string }) => item.id)).toEqual([
+      created.id,
+    ]);
     for (const action of ["runs", "prune", "summary"]) {
-      const response = await app.inject({method:"POST",url:`/api/bundles/${created.id}/${action}`,
-        headers: {"x-delete-token": created.shareToken}, payload: action==="runs"?{mode:"reproduce"}:{}});
+      const response = await app.inject({
+        method: "POST",
+        url: `/api/bundles/${created.id}/${action}`,
+        headers: { "x-delete-token": created.shareToken },
+        payload: action === "runs" ? { mode: "reproduce" } : {},
+      });
       expect(response.statusCode).toBe(403);
     }
 
     const ssrfVerify = await app.inject({
       method: "POST",
       url: `/api/bundles/${created.id}/runs`,
-      headers: {"x-delete-token": created.deleteToken},
+      headers: { "x-delete-token": created.deleteToken },
       payload: {
         mode: "verify-stubbed",
         targetUrl: "http://127.0.0.1:4001",
@@ -298,12 +307,15 @@ describe("server security, fuzzing, and lifecycle", () => {
       payload: checkoutBundle,
     });
     expect(first.statusCode).toBe(201);
-    const { id, deleteToken } = first.json() as { id: string; deleteToken: string };
+    const { id, deleteToken } = first.json() as {
+      id: string;
+      deleteToken: string;
+    };
 
     const missingBaseline = await app.inject({
       method: "POST",
       url: `/api/bundles/${id}/runs`,
-      headers: {"x-delete-token": deleteToken},
+      headers: { "x-delete-token": deleteToken },
       payload: {
         mode: "verify-stubbed",
         targetUrl: "http://127.0.0.1:4001",
@@ -330,20 +342,23 @@ describe("server security, fuzzing, and lifecycle", () => {
   test.each([
     [undefined, "http://localhost:8787"],
     ["https://reprobox.example.com/", "https://reprobox.example.com"],
-  ])("builds upload links with PUBLIC_URL set to %s", async (configuredUrl, origin) => {
-    vi.stubEnv("PUBLIC_URL", configuredUrl);
-    const { app } = await setupTestApp();
-    const response = await app.inject({
-      method: "POST",
-      url: "/api/bundles",
-      payload: checkoutBundle,
-    });
-    expect(response.statusCode).toBe(201);
-    const { id, shareToken, dashboardUrl, shareUrl } = response.json();
-    expect(dashboardUrl).toBe(`${origin}/b/${id}`);
-    expect(new URL(shareUrl).origin).toBe(origin);
-    expect(new URL(shareUrl).pathname === `/s/${shareToken}`).toBe(true);
-  });
+  ])(
+    "builds upload links with PUBLIC_URL set to %s",
+    async (configuredUrl, origin) => {
+      vi.stubEnv("PUBLIC_URL", configuredUrl);
+      const { app } = await setupTestApp();
+      const response = await app.inject({
+        method: "POST",
+        url: "/api/bundles",
+        payload: checkoutBundle,
+      });
+      expect(response.statusCode).toBe(201);
+      const { id, shareToken, dashboardUrl, shareUrl } = response.json();
+      expect(dashboardUrl).toBe(`${origin}/b/${id}`);
+      expect(new URL(shareUrl).origin).toBe(origin);
+      expect(new URL(shareUrl).pathname === `/s/${shareToken}`).toBe(true);
+    },
+  );
 
   test("serves extension zip preconfigured with publicUrl and allows extension CORS headers", async () => {
     const dir = await mkdtemp(join(tmpdir(), "reprobox-ext-zip-"));
@@ -367,11 +382,16 @@ describe("server security, fuzzing, and lifecycle", () => {
     });
     appsToClose.push(() => app.close());
 
-    const download = await app.inject({ method: "GET", url: "/api/extension.zip" });
+    const download = await app.inject({
+      method: "GET",
+      url: "/api/extension.zip",
+    });
     expect(download.statusCode).toBe(200);
     expect(download.headers["content-type"]).toBe("application/zip");
     const files = unzipSync(new Uint8Array(download.rawPayload));
-    expect(JSON.parse(Buffer.from(files["defaults.json"]).toString("utf8"))).toEqual({
+    expect(
+      JSON.parse(Buffer.from(files["defaults.json"]).toString("utf8")),
+    ).toEqual({
       server: "https://reprobox.example.com",
     });
 

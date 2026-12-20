@@ -1,6 +1,9 @@
 import { describe, expect, test } from "vitest";
 import sampleRaw from "../../../fixtures/schema-v1.json" with { type: "json" };
-import { ReproBundle, type ReproBundle as Bundle } from "../../shared/src/index.js";
+import {
+  ReproBundle,
+  type ReproBundle as Bundle,
+} from "../../shared/src/index.js";
 import { pruneBundle, staticFilterAndTruncate } from "./prune.js";
 import type { RunResult } from "./types.js";
 
@@ -139,9 +142,11 @@ describe("pruner", () => {
 
   test("rejects a reduction when the fallback cannot reproduce the failure", async () => {
     const bundle = makeBundle([mkAction("act_4", "click", undefined, "apply")]);
-    await expect(pruneBundle(bundle, {
-      runner: async candidate => fakeResult(candidate.actions, false),
-    })).rejects.toThrow(/confirm/);
+    await expect(
+      pruneBundle(bundle, {
+        runner: async (candidate) => fakeResult(candidate.actions, false),
+      }),
+    ).rejects.toThrow(/confirm/);
   });
 
   test("falls back to Stage 2 if 3/3 confirmation fails", async () => {

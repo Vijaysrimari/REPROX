@@ -14,14 +14,9 @@ export async function compareScreens(
     throw new Error("Screenshot dimensions changed");
   }
   const diff = new PNG({ width: previous.width, height: previous.height });
-  pixelmatch(
-    previous.data,
-    current.data,
-    diff.data,
-    diff.width,
-    diff.height,
-    { threshold: 0.1 },
-  );
+  pixelmatch(previous.data, current.data, diff.data, diff.width, diff.height, {
+    threshold: 0.1,
+  });
   const files = ["before.png", "after.png", "diff.png"].map((name) =>
     join(dir, name),
   );

@@ -47,9 +47,7 @@ for (const scenario of ["checkout", "quantity"] as const) {
         })),
       ),
     ).toBe(expected[scenario].fixed);
-    expect(
-      verified.artifacts.some((a) => a.endsWith("diff.png")),
-    ).toBe(true);
+    expect(verified.artifacts.some((a) => a.endsWith("diff.png"))).toBe(true);
 
     if (scenario === "checkout") {
       const drift = await runBundle(b, {

@@ -23,7 +23,10 @@ import { cleanupExpired, ensureDataLayout } from "./storage.js";
 export const MAX_JSON_DEPTH = 64;
 export const MAX_BODY_BYTES = 25 * 1024 * 1024;
 
-export function parseJsonBounded(raw: string, maxDepth = MAX_JSON_DEPTH): unknown {
+export function parseJsonBounded(
+  raw: string,
+  maxDepth = MAX_JSON_DEPTH,
+): unknown {
   let depth = 0;
   let inString = false;
   let escaped = false;
@@ -99,8 +102,14 @@ async function buildExtensionArchive(
 ): Promise<Uint8Array | null> {
   const zipCandidates = [
     ...(explicitPath ? [resolve(explicitPath)] : []),
-    resolve(fileURLToPath(new URL("../../extension/reprobox-extension.zip", import.meta.url))),
-    resolve(fileURLToPath(new URL("../reprobox-extension.zip", import.meta.url))),
+    resolve(
+      fileURLToPath(
+        new URL("../../extension/reprobox-extension.zip", import.meta.url),
+      ),
+    ),
+    resolve(
+      fileURLToPath(new URL("../reprobox-extension.zip", import.meta.url)),
+    ),
     resolve(process.cwd(), "apps/extension/reprobox-extension.zip"),
     resolve(process.cwd(), "reprobox-extension.zip"),
   ];
@@ -113,7 +122,9 @@ async function buildExtensionArchive(
       resolve(fileURLToPath(new URL("../../extension/dist", import.meta.url))),
       resolve(process.cwd(), "apps/extension/dist"),
     ];
-    const distDir = distCandidates.find((d) => existsSync(join(d, "manifest.json")));
+    const distDir = distCandidates.find((d) =>
+      existsSync(join(d, "manifest.json")),
+    );
     if (distDir) {
       files = {};
       await collectFiles(distDir, distDir, files);
@@ -136,16 +147,21 @@ export async function buildApp(options: AppOptions = {}): Promise<{
   const { sqlite, db } = openDatabase(join(dataDir, "reprobox.db"));
 
   // Jobs are in-process. A restarted worker cannot resume prior browser contexts.
-  await db.update(runs).set({status:"error",verdict:"INFRA_ERROR",finishedAt:Date.now(),
-    error:"Replay worker restarted before this job completed"}).where(inArray(runs.status, ["queued","running"]));
+  await db
+    .update(runs)
+    .set({
+      status: "error",
+      verdict: "INFRA_ERROR",
+      finishedAt: Date.now(),
+      error: "Replay worker restarted before this job completed",
+    })
+    .where(inArray(runs.status, ["queued", "running"]));
 
   const publicUrl =
     options.publicUrl ?? process.env.PUBLIC_URL ?? "http://localhost:8787";
-  const ttlDays =
-    options.ttlDays ?? (Number(process.env.TTL_DAYS) || 14);
+  const ttlDays = options.ttlDays ?? (Number(process.env.TTL_DAYS) || 14);
   const allowPrivateTargets =
-    options.allowPrivateTargets ??
-    process.env.ALLOW_PRIVATE_TARGETS === "true";
+    options.allowPrivateTargets ?? process.env.ALLOW_PRIVATE_TARGETS === "true";
 
   const queue = new JobQueue(db, {
     dataDir,
@@ -158,10 +174,7 @@ export async function buildApp(options: AppOptions = {}): Promise<{
     bodyLimit: MAX_BODY_BYTES,
     logger: options.logger ?? {
       level: process.env.LOG_LEVEL ?? "info",
-      redact: [
-        "req.headers.authorization",
-        'req.headers["x-delete-token"]',
-      ],
+      redact: ["req.headers.authorization", 'req.headers["x-delete-token"]'],
       serializers: {
         req(request) {
           return {
@@ -236,13 +249,19 @@ export async function buildApp(options: AppOptions = {}): Promise<{
   }));
 
   app.get("/api/extension.zip", async (_req, reply) => {
-    const archive = await buildExtensionArchive(publicUrl, options.extensionZipPath);
+    const archive = await buildExtensionArchive(
+      publicUrl,
+      options.extensionZipPath,
+    );
     if (!archive) {
       return reply.code(404).send({ error: "Extension package not built" });
     }
     return reply
       .header("Content-Type", "application/zip")
-      .header("Content-Disposition", 'attachment; filename="reprobox-extension.zip"')
+      .header(
+        "Content-Disposition",
+        'attachment; filename="reprobox-extension.zip"',
+      )
       .header("Cache-Control", "no-store")
       .send(Buffer.from(archive));
   });

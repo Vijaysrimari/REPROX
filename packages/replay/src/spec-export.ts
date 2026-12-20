@@ -10,10 +10,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import {
-  normalizeSignature,
-  ReproBundle,
-} from "../../shared/src/index.js";
+import { normalizeSignature, ReproBundle } from "../../shared/src/index.js";
 import type { Action, RunResult, Tier } from "./types.js";
 
 export const PINNED_PLAYWRIGHT_VERSION = "1.66.0";
@@ -86,7 +83,12 @@ function formatActionStep(
   const label = action.id.replace(/[\r\n\u2028\u2029]/g, " ");
   if (action.type === "navigate") {
     const dest = new URL(action.url ?? recordedOrigin);
-    if (!["http:", "https:"].includes(dest.protocol) || dest.username || dest.password) throw new Error("Unsupported recorded navigation URL");
+    if (
+      !["http:", "https:"].includes(dest.protocol) ||
+      dest.username ||
+      dest.password
+    )
+      throw new Error("Unsupported recorded navigation URL");
     const rel =
       dest.origin === recordedOrigin
         ? dest.pathname + dest.search + dest.hash
@@ -112,7 +114,9 @@ function formatActionStep(
   const expr = locatorExpr(root, chosen);
   lines.push(`  // ${label}: ${action.type} (${chosen.strategy})`);
   for (const fb of fallbacks) {
-    lines.push(`  // fallback (${fb.strategy}): ${locatorExpr(root, fb).replace(/[\u2028\u2029]/g, " ")}`);
+    lines.push(
+      `  // fallback (${fb.strategy}): ${locatorExpr(root, fb).replace(/[\u2028\u2029]/g, " ")}`,
+    );
   }
 
   switch (action.type) {
@@ -123,7 +127,9 @@ function formatActionStep(
       lines.push(`  await ${expr}.dblclick();`);
       break;
     case "fill":
-      lines.push(`  await ${expr}.fill(${JSON.stringify(action.value ?? "")});`);
+      lines.push(
+        `  await ${expr}.fill(${JSON.stringify(action.value ?? "")});`,
+      );
       break;
     case "select":
       lines.push(
@@ -485,7 +491,9 @@ async function runPlaywrightTest(
   });
 }
 
-async function ensureResolvablePlaywright(outDir: string): Promise<() => Promise<void>> {
+async function ensureResolvablePlaywright(
+  outDir: string,
+): Promise<() => Promise<void>> {
   const localReq = createRequire(join(outDir, "package.json"));
   try {
     localReq.resolve("@playwright/test");
@@ -498,10 +506,15 @@ async function ensureResolvablePlaywright(outDir: string): Promise<() => Promise
     const createdNm = !existsSync(nm);
     await mkdir(scopeDir, { recursive: true });
     if (!existsSync(linkPath)) {
-      await symlink(pwDir, linkPath, process.platform === "win32" ? "junction" : "dir");
+      await symlink(
+        pwDir,
+        linkPath,
+        process.platform === "win32" ? "junction" : "dir",
+      );
       return async () => {
         const stat = await lstat(linkPath).catch(() => undefined);
-        if (stat?.isSymbolicLink()) await rm(linkPath, { recursive: true, force: true });
+        if (stat?.isSymbolicLink())
+          await rm(linkPath, { recursive: true, force: true });
         if (createdNm) await rm(nm, { recursive: true, force: true });
       };
     }
@@ -595,7 +608,9 @@ export async function exportSpec(
   return { outDir, files: written, manifest };
 }
 
-export async function readExportManifest(outDir: string): Promise<ExportManifest> {
+export async function readExportManifest(
+  outDir: string,
+): Promise<ExportManifest> {
   return JSON.parse(
     await readFile(join(outDir, "export-manifest.json"), "utf8"),
   ) as ExportManifest;

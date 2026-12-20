@@ -209,11 +209,16 @@ export function createScrubber(
   }
 
   function walk(value: unknown, protectedValue = false): unknown {
-    if (protectedValue && (typeof value === "string" || typeof value === "number")) return mask(String(value));
+    if (
+      protectedValue &&
+      (typeof value === "string" || typeof value === "number")
+    )
+      return mask(String(value));
     if (typeof value === "string") return text(value);
     if (typeof value === "number" && isCard(String(value)))
       return mask(String(value));
-    if (Array.isArray(value)) return value.map(item => walk(item, protectedValue));
+    if (Array.isArray(value))
+      return value.map((item) => walk(item, protectedValue));
     if (value && typeof value === "object")
       return Object.fromEntries(
         Object.entries(value).map(([key, item]) => {

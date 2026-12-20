@@ -33,7 +33,10 @@ export function StatusBadge({
       </span>
       {showHelp && (
         <p className="text-xs text-slate-600 dark:text-slate-400">
-          {info.explanation} <span className="font-medium text-slate-800 dark:text-slate-200">Next:</span>{" "}
+          {info.explanation}{" "}
+          <span className="font-medium text-slate-800 dark:text-slate-200">
+            Next:
+          </span>{" "}
           {info.nextAction}
         </p>
       )}

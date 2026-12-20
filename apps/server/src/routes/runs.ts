@@ -25,10 +25,15 @@ export async function registerRunRoutes(
 
   typed.addHook("preHandler", async (req, reply) => {
     if (!req.routeOptions.url?.startsWith("/api/runs/")) return;
-    const { id } = req.params as {id:string};
-    const parent = await deps.db.select({expiresAt: bundles.expiresAt}).from(runs)
-      .innerJoin(bundles, eq(bundles.id, runs.bundleId)).where(eq(runs.id,id)).get();
-    if (!parent || parent.expiresAt <= Date.now()) return reply.code(404).send({error:"Run not found"});
+    const { id } = req.params as { id: string };
+    const parent = await deps.db
+      .select({ expiresAt: bundles.expiresAt })
+      .from(runs)
+      .innerJoin(bundles, eq(bundles.id, runs.bundleId))
+      .where(eq(runs.id, id))
+      .get();
+    if (!parent || parent.expiresAt <= Date.now())
+      return reply.code(404).send({ error: "Run not found" });
   });
 
   typed.get(
@@ -158,10 +163,7 @@ export async function registerRunRoutes(
       const rel = req.params["*"];
       let absPath: string;
       try {
-        absPath = safeResolveWithin(
-          runArtifactsDir(deps.dataDir, row.id),
-          rel,
-        );
+        absPath = safeResolveWithin(runArtifactsDir(deps.dataDir, row.id), rel);
       } catch {
         return reply.code(400).send({ error: "Invalid artifact path" });
       }

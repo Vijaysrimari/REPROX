@@ -49,10 +49,14 @@ export async function saveBundleFile(
   const path = bundleFilePath(dataDir, id);
   const tmp = path + "." + randomToken(12) + ".tmp";
   try {
-    await writeFile(tmp, JSON.stringify(bundle), {encoding:"utf8",flag:"wx",mode:0o600});
-    await rename(tmp,path);
+    await writeFile(tmp, JSON.stringify(bundle), {
+      encoding: "utf8",
+      flag: "wx",
+      mode: 0o600,
+    });
+    await rename(tmp, path);
   } finally {
-    await rm(tmp,{force:true});
+    await rm(tmp, { force: true });
   }
   return path;
 }
@@ -78,7 +82,13 @@ export function safeResolveWithin(baseDir: string, unsafeRel: string): string {
   const root = resolve(baseDir);
   const candidate = resolve(root, unsafeRel);
   const rel = relative(root, candidate);
-  if (!rel || isAbsolute(rel) || rel.startsWith("..") || rel.includes(`..${sep}`) || candidate === root) {
+  if (
+    !rel ||
+    isAbsolute(rel) ||
+    rel.startsWith("..") ||
+    rel.includes(`..${sep}`) ||
+    candidate === root
+  ) {
     throw new Error("Invalid artifact path");
   }
   return candidate;
@@ -108,7 +118,10 @@ export async function cleanupExpired(
       columns: { id: true },
     });
     for (const r of runRows ?? []) {
-      await rm(runArtifactsDir(dataDir, r.id), { recursive: true, force: true });
+      await rm(runArtifactsDir(dataDir, r.id), {
+        recursive: true,
+        force: true,
+      });
     }
     await rm(row.path, { force: true });
     await rm(summaryFilePath(dataDir, row.id), { force: true });
