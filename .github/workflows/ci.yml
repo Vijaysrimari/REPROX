@@ -3,10 +3,26 @@ on: [push, pull_request]
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+
 jobs:
-  check:
+  format:
+    name: Format Check (Prettier)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format
+
+  lint:
+    name: Lint (ESLint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -16,10 +32,114 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+
+  typecheck:
+    name: Typecheck (TypeScript Strict)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+
+  unit-tests:
+    name: Unit & Property Tests (Vitest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - run: pnpm test
+
+  security-audit:
+    name: Security & Vulnerability Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Ensure .env is not tracked
+        run: |
+          if git ls-files --error-unmatch .env >/dev/null 2>&1; then
+            echo "::error::.env must never be committed to git"
+            exit 1
+          fi
+      - name: Scan source files for leaked provider secrets
+        run: |
+          if git grep -nE '(AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|sk_live_[A-Za-z0-9]{16,}|AIza[0-9A-Za-z_-]{35})' -- 'packages/' 'apps/' ':!*test*' ':!*scrub.ts' ':!*bug-lab*'; then
+            echo "::error::Potential secret literal detected in tracked source"
+            exit 1
+          fi
+      - name: Production dependency vulnerability audit
+        run: pnpm audit --prod --audit-level=critical
+
+  build-and-package:
+    name: Build & Package Extension
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm package:extension
+      - run: test -s apps/extension/reprobox-extension.zip
+
+  docker-smoke:
+    name: Docker Build & Health Smoke Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production Docker image
+        run: docker build -t reprobox-ci .
+      - name: Verify /healthz and /api/extension.zip inside container
+        run: |
+          docker run -d --name reprobox-smoke --ipc=host -e ALLOW_PRIVATE_TARGETS=false -e PUBLIC_URL=http://127.0.0.1:8787 -p 8787:8787 reprobox-ci
+          trap 'docker logs reprobox-smoke; docker rm -f reprobox-smoke' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8787/healthz; then
+              curl -fsSI http://127.0.0.1:8787/api/extension.zip | grep -i "content-type: application/zip"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::Container failed health check"
+          exit 1
+
+  e2e:
+    name: E2E Suite (Playwright)
+    needs: [format, lint, typecheck, unit-tests, build-and-package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - name: Check sandboxed Chromium for server replays
         shell: bash
@@ -30,8 +150,6 @@ jobs:
           if ! probe 2>"$RUNNER_TEMP/chromium-launch.log"; then
             cat "$RUNNER_TEMP/chromium-launch.log"
             grep -Eiq 'No usable sandbox|Failed to move to new namespace|namespace sandbox' "$RUNNER_TEMP/chromium-launch.log"
-            # Ubuntu may restrict user namespaces for binaries outside system paths.
-            # Grant only Playwright's headless shell the namespace its sandbox needs.
             shell=$(find "$HOME/.cache/ms-playwright" -type f -name chrome-headless-shell -print -quit)
             test -x "$shell"
             sudo apparmor_parser -r <<PROFILE
