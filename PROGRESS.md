@@ -349,10 +349,10 @@ Generated: 2026-12-12T16:20:27.514Z · Sample size: 7 scenarios (7/7 baseline RE
 
 ## M8 ship prep, extension release zip, CI, README, and clean-room audit
 
-Updated `.github/workflows/ci.yml` to run install, lint, typecheck, unit tests, build, `playwright install --with-deps chromium`, E2E tests, and trace upload on failure. Added `apps/extension/package-zip.mjs` (`pnpm package:extension`) producing `apps/extension/reprobox-extension.zip`, `render.yaml` deployment blueprint for server + demo-shop, and comprehensive `README.md` with quickstart, Mermaid architecture diagram, honest scope/limits, security model, measured benchmark table, Chrome load-unpacked steps, and CLI reference. Verified fresh-clone clean-room audit from `README.md` in `84.56s` (`< 3 minutes`).
+Updated `.github/workflows/ci.yml` to run install, lint, typecheck, unit tests, build, `playwright install --with-deps chromium`, E2E tests, and trace upload on failure. Added `apps/extension/package-zip.mjs` (`pnpm package:extension`) producing `apps/extension/reprobox-extension.zip`, the original server and demo-shop hosting blueprint (now retired), and comprehensive `README.md` with quickstart, Mermaid architecture diagram, honest scope/limits, security model, measured benchmark table, Chrome load-unpacked steps, and CLI reference. Verified fresh-clone clean-room audit from `README.md` in `84.56s` (`< 3 minutes`).
 
-### Pending human-only step (SPEC Part 1 / Rule 13)
-- Live cloud deployment of `reprobox-server` and `reprobox-demo-shop` requires creating the hosting account (Railway, Fly.io, or Render) and supplying the deploy token.
+### Hosting follow-up (superseded)
+The original hosting plan was retired when the project moved to AWS EC2. See the current [deployment instructions](README.md#aws-ec2).
 
 ```text
 > pnpm package:extension
@@ -604,3 +604,22 @@ Packaged reprobox-extension.zip (24 files)
 ```
 
 No local blockers. The previous dashboard timeout was intermittent, so confirm both flows on the hosted runner after push.
+
+## AWS EC2 deployment cleanup · 2026-12-20
+
+Removed the retired Render blueprint, its server URL fallback and obsolete hosting instructions. The server now uses the explicit application setting, PUBLIC_URL or the local default. Kept the EC2 workflow, Docker image and Compose configuration. Added upload link tests for a configured HTTPS origin and the local default. The local case failed before the fix when a stale provider URL was present. Both cases passed with the same environment after the fix.
+
+Clean Ubuntu build from the staged source, Node 22, frozen dependency lockfile
+
+```text
+> eslint .
+> tsc --noEmit
+ Test Files  15 passed (15)
+      Tests  89 passed (89)
+apps/server build: Done
+Packaged reprobox-extension.zip (24 files)
+Running 29 tests using 2 workers
+  29 passed (2.7m)
+```
+
+No local blockers. Verify hosted CI and the separate EC2 deployment step after pushing.

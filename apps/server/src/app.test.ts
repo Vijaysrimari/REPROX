@@ -327,6 +327,24 @@ describe("server security, fuzzing, and lifecycle", () => {
     expect(third.statusCode).toBe(429);
   });
 
+  test.each([
+    [undefined, "http://localhost:8787"],
+    ["https://reprobox.example.com/", "https://reprobox.example.com"],
+  ])("builds upload links with PUBLIC_URL set to %s", async (configuredUrl, origin) => {
+    vi.stubEnv("PUBLIC_URL", configuredUrl);
+    const { app } = await setupTestApp();
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/bundles",
+      payload: checkoutBundle,
+    });
+    expect(response.statusCode).toBe(201);
+    const { id, shareToken, dashboardUrl, shareUrl } = response.json();
+    expect(dashboardUrl).toBe(`${origin}/b/${id}`);
+    expect(new URL(shareUrl).origin).toBe(origin);
+    expect(new URL(shareUrl).pathname === `/s/${shareToken}`).toBe(true);
+  });
+
   test("serves extension zip preconfigured with publicUrl and allows extension CORS headers", async () => {
     const dir = await mkdtemp(join(tmpdir(), "reprobox-ext-zip-"));
     tempDirs.push(dir);

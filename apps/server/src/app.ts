@@ -140,7 +140,7 @@ export async function buildApp(options: AppOptions = {}): Promise<{
     error:"Replay worker restarted before this job completed"}).where(inArray(runs.status, ["queued","running"]));
 
   const publicUrl =
-    options.publicUrl ?? process.env.PUBLIC_URL ?? process.env.RENDER_EXTERNAL_URL ?? "http://localhost:8787";
+    options.publicUrl ?? process.env.PUBLIC_URL ?? "http://localhost:8787";
   const ttlDays =
     options.ttlDays ?? (Number(process.env.TTL_DAYS) || 14);
   const allowPrivateTargets =

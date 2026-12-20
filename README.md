@@ -181,7 +181,13 @@ reprobox upload <file.repro> --server <url> [--json]
 
 ## Deployment & Development
 
-### Docker
+### AWS EC2
+
+The [EC2 workflow](.github/workflows/deploy.yml) runs after CI succeeds on `main` or on manual dispatch. When deployment credentials are configured, it updates the checkout in `~/reprox` and starts the server with `docker-compose.yml` and the host's `compose.prod.yml` override.
+
+Set the server's `PUBLIC_URL` in the production override to the public HTTPS origin. ReproBox uses it for dashboard links, share links and the upload server in extension downloads. Keep `/data` persistent and `ALLOW_PRIVATE_TARGETS=false`. Check `/healthz` after deployment.
+
+### Local Docker
 
 ```bash
 docker compose up --build
@@ -193,14 +199,12 @@ Production environment variables (`.env.example`):
 | --- | --- | --- |
 | `PORT` | `8787` | HTTP server port |
 | `DATA_DIR` | `/data` (Docker) / `./data` (local) | Persistent storage for SQLite DB, bundles, and run artifacts |
-| `PUBLIC_URL` | `http://localhost:8787` | Base URL used for dashboard and share links |
+| `PUBLIC_URL` | `http://localhost:8787` | Base URL for dashboard links, share links and extension downloads |
 | `TTL_DAYS` | `14` | Bundle and artifact retention in days |
 | `MAX_CONCURRENCY` | `1` | Parallel browser replay jobs (`1` or `2`) |
 | `ALLOW_PRIVATE_TARGETS` | `false` | Must remain `false` in production; enable only for trusted local testing |
 | `GEMINI_API_KEY` | unset | Optional Gemini API key enabling "Explain with AI" |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model ID used when `GEMINI_API_KEY` is set |
-
-`render.yaml` is included for deploying both `reprobox-server` (with persistent disk at `/data`) and a public `reprobox-demo-shop` instance.
 
 ### Workspace Scripts
 

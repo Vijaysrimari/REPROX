@@ -27,7 +27,7 @@ Human-only steps (agent must stop and ask):
 
 Load the unpacked extension in Chrome once and confirm it records.
 
-Create the hosting account (Railway, Fly.io, or Render) and supply the deploy token when deploying.
+Manage AWS EC2 access and deployment credentials through the repository's deployment settings.
 
 2. Product Contract
 One-liner: A non-technical user records a web bug on any site; ReproBox replays it deterministically, shrinks it to a minimal Playwright test, and verifies fixes with an honest verdict.
@@ -558,12 +558,12 @@ Record verdict and failure-cause taxonomy (locator, stub-match, timing, auth, fr
 CI (.github/workflows/ci.yml): Install with cache → lint → typecheck → unit tests → build → playwright install --with-deps chromium → e2e (new headless mode loads the extension) → upload traces on failure.
 
 13. Deployment & Delivery
-Dockerfile: Base [mcr.microsoft.com/playwright:v](https://mcr.microsoft.com/playwright:v)<PINNED>-noble; install pnpm; build shared, replay, server, and web; run as pwuser; ENV DATA_DIR=/data; EXPOSE 8787; healthcheck on /healthz. Deploy on Railway, Fly.io, or Render with persistent volume (1 GB+) and 2 GB RAM (1 GB minimum).
+Deploy the pinned Playwright container on AWS EC2 using Docker Compose. Run as pwuser, persist /data (1 GB+), expose port 8787 and check /healthz. Allocate 2 GB RAM (1 GB minimum). The production Compose override lives on the host.
 
 Env Var	Purpose
 PORT	Default 8787
 DATA_DIR	Persistent volume mount path
-PUBLIC_URL	Base URL for share links
+PUBLIC_URL	Public HTTPS origin for dashboard and share links and the extension upload server
 TTL_DAYS	Artifact retention (default 14)
 MAX_CONCURRENCY	1 or 2
 ALLOW_PRIVATE_TARGETS	false in production
